@@ -1,0 +1,120 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Governance{% endblock %} · AI Access Governance</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/theme.css' %}">
+  <script src="https://unpkg.com/htmx.org@1.9.10" defer></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark">A</div>
+      <div>AI Access Governance</div>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px;">
+      {% if request.user.is_authenticated %}
+        <button type="button" class="btn" onclick="toggleTheme()" title="Toggle theme">&#9789;</button>
+        <div class="header-notification-wrap">
+          <button type="button" class="header-notification-btn" id="notification-bell" aria-expanded="false" aria-controls="notification-panel" title="Notifications">
+            <span style="font-size:16px; line-height:1;">&#128276;</span>
+            {% if header_notification_unread_count %}
+            <span class="header-notification-badge">{{ header_notification_unread_count }}</span>
+            {% endif %}
+          </button>
+          <div class="header-notification-panel" id="notification-panel" hidden>
+            <div class="header-notification-panel-head">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <div style="font-size:15px; font-weight:700;">Notifications</div>
+                {% if header_notification_unread_count %}<span class="header-notification-new-pill">{{ header_notification_unread_count }} new</span>{% endif %}
+              </div>
+              {% if header_notification_unread_count %}
+              <form method="post" action="{% url 'accounts:notifications_mark_all_read' %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="header-notification-link">Mark all read</button>
+              </form>
+              {% endif %}
+            </div>
+            <div class="header-notification-list">
+              {% for notification in header_notifications %}
+              <div class="header-notification-item{% if notification.is_unread %} unread{% endif %}">
+                <div class="header-notification-icon{% if notification.notification_type == 'subscription_renewal' %} warning{% elif notification.notification_type == 'request_clarification' or notification.notification_type == 'request_reply' %} message{% else %} status{% endif %}">
+                  {% if notification.notification_type == 'subscription_renewal' %}!{% elif notification.notification_type == 'request_clarification' or notification.notification_type == 'request_reply' %}&#9993;{% else %}&bull;{% endif %}
+                </div>
+                <div style="min-width:0; flex:1;">
+                  <div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start;">
+                    <div style="font-size:12.5px; font-weight:700;">{{ notification.title }}</div>
+                    {% if notification.is_unread %}<span class="header-notification-dot"></span>{% endif %}
+                  </div>
+                  <div style="font-size:12px; color:var(--text2); margin-top:4px; line-height:1.45;">{{ notification.body }}</div>
+                  <div style="font-size:11px; color:var(--text3); margin-top:6px;">{{ notification.created_at|timesince }} ago</div>
+                  {% if notification.notification_type == 'subscription_renewal' and notification.related_request_id %}
+                  <form method="post" action="{% url 'requests:renew' notification.related_request_id %}" style="margin-top:10px;">
+                    {% csrf_token %}
+                    <input type="hidden" name="notification_id" value="{{ notification.pk }}">
+                    <button type="submit" class="header-notification-action primary">{{ notification.action_label|default:'Raise renewal request' }}</button>
+                  </form>
+                  {% elif notification.action_url %}
+                  <form method="post" action="{% url 'accounts:notification_read' notification.pk %}" style="margin-top:10px;">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ notification.action_url }}">
+                    <button type="submit" class="header-notification-action">{{ notification.action_label|default:'Open' }}</button>
+                  </form>
+                  {% endif %}
+                </div>
+              </div>
+              {% empty %}
+              <div class="header-notification-empty">No notifications yet.</div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <div style="width:32px;height:32px;border-radius:999px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;">{{ request.user.get_full_name|default:request.user.username|slice:":1"|upper }}</div>
+        <a class="btn" href="{% url 'accounts:logout' %}">Sign out</a>
+      {% else %}
+        <a class="btn btn-primary" href="{% url 'accounts:login' %}">Sign in</a>
+      {% endif %}
+    </div>
+  </header>
+
+  <div class="app-body">
+    {% if request.user.is_authenticated %}
+    <aside class="app-sidebar">
+      <div class="nav-list">
+        {% if request.user.is_staff %}
+          <a class="nav-item{% if request.resolver_match.url_name == 'dashboard' or request.resolver_match.url_name == 'detail' %} active{% endif %}" href="{% url 'requests:dashboard' %}">Tickets</a>
+          <a class="nav-item{% if request.resolver_match.url_name == 'users' %} active{% endif %}" href="{% url 'accounts:users' %}">Users</a>
+        {% else %}
+          <a class="nav-item{% if request.resolver_match.url_name == 'employee_dashboard' or request.resolver_match.url_name == 'detail' %} active{% endif %}" href="{% url 'requests:employee_dashboard' %}">My requests</a>
+          <a class="nav-item{% if request.resolver_match.url_name == 'employee_subscriptions' %} active{% endif %}" href="{% url 'requests:employee_subscriptions' %}">Subscriptions</a>
+          <a class="nav-item{% if request.resolver_match.url_name == 'profile' %} active{% endif %}" href="{% url 'accounts:profile' %}">Profile</a>
+        {% endif %}
+      </div>
+    </aside>
+    {% endif %}
+    <main class="app-main">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <div id="toast-root"></div>
+  <div id="django-messages-data" style="display:none;">
+    {% if messages %}
+      {% for message in messages %}
+      <div data-level="{{ message.tags|default:'info' }}" data-message="{{ message|escape }}"></div>
+      {% endfor %}
+    {% endif %}
+  </div>
+  <div id="toast-data" style="display:none;">{{ toast_message|default:"" }}</div>
+  <script src="{% static 'js/app.js' %}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>
+

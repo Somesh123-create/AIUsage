@@ -1,0 +1,15 @@
+<div class="modal-backdrop side" id="teams-panel-backdrop" onclick="if(event.target===this) this.remove()">
+  <div class="modal-panel-side">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <h2 style="margin:0; font-size:18px;">Teams meeting scheduled</h2>
+      <button type="button" class="btn-text" onclick="document.getElementById('teams-panel-backdrop').remove()">&times;</button>
+    </div>
+    <p style="font-size:14px; font-weight:600; margin-bottom:6px;">{{ meeting.title }}</p>
+    <p style="color:var(--text2); font-size:13px; margin-bottom:18px;">{{ meeting.start_datetime|date:"D, N j Y \a\t H:i" }} &middot; {{ meeting.duration_minutes }} minutes</p>
+    {% if meeting.join_url %}
+      <a class="btn btn-primary" href="{{ meeting.join_url }}" target="_blank" rel="noopener noreferrer">Join Teams meeting</a>
+    {% endif %}
+    <button type="button" class="btn" style="margin-top:10px; width:100%; justify-content:center;" onclick="document.getElementById('teams-panel-backdrop').remove()">Close</button>
+  </div>
+</div>
+<div id="toast-data" style="display:none;">{{ toast_message }}</div>

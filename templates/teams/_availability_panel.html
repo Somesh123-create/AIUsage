@@ -1,0 +1,62 @@
+<div class="card" style="background:var(--surface2); border:1px solid var(--border); padding:12px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;">
+    <h3 style="margin:0; font-size:14px;">Attendee availability</h3>
+    <button type="button" class="btn" style="padding:6px 10px; font-size:12px;"
+      hx-post="{% url 'teams:availability' ticket.pk %}"
+      hx-target="#availability-panel"
+      hx-swap="innerHTML"
+      hx-include="#teams-schedule-form">Refresh</button>
+  </div>
+
+  {% if availability_error %}
+    <div style="padding:10px 12px; border-radius:10px; background:#fbe6e6; color:#c9453d; font-size:13px;">{{ availability_error }}</div>
+  {% elif availability_hint %}
+    <div style="padding:10px 12px; border-radius:10px; background:var(--surface); color:var(--text2); font-size:13px;">{{ availability_hint }}</div>
+  {% else %}
+    {% if has_conflict %}
+      <div style="margin-bottom:10px; padding:10px 12px; border-radius:10px; background:#fff3d6; color:#8b5a00; font-size:13px;">
+        Selected time overlaps at least one attendee busy block.
+      </div>
+    {% else %}
+      <div style="margin-bottom:10px; padding:10px 12px; border-radius:10px; background:#e4f5ea; color:#2a9d5b; font-size:13px;">
+        Selected time appears available for all checked attendees.
+      </div>
+    {% endif %}
+
+    <div style="margin-bottom:10px;">
+      <div style="font-size:12px; color:var(--text2); margin-bottom:6px;">Busy/free summary (selected date)</div>
+      <div style="display:grid; gap:8px;">
+        {% for attendee in attendee_summaries %}
+          <div style="padding:8px 10px; background:var(--surface); border:1px solid var(--border); border-radius:8px;">
+            <div style="font-size:12.5px; font-weight:600; margin-bottom:4px;">{{ attendee.email }}</div>
+            {% if attendee.error %}
+              <div style="font-size:12.5px; color:#c9453d;">{{ attendee.error }}</div>
+            {% elif attendee.busy_ranges %}
+              <div style="font-size:12.5px; color:var(--text2);">
+                Busy: {% for b in attendee.busy_ranges %}{{ b.start }}-{{ b.end }}{% if not forloop.last %}, {% endif %}{% endfor %}
+              </div>
+            {% else %}
+              <div style="font-size:12.5px; color:#2a9d5b;">No busy blocks found</div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div>
+      <div style="font-size:12px; color:var(--text2); margin-bottom:6px;">Suggested next available slots ({{ duration }} min)</div>
+      {% if suggested_slots %}
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          {% for slot in suggested_slots %}
+            <button type="button" class="btn" style="padding:6px 10px; font-size:12px;"
+              onclick="document.querySelector('#teams-schedule-form input[name=date]').value='{{ slot|date:'Y-m-d' }}';document.querySelector('#teams-schedule-form input[name=time]').value='{{ slot|date:'H:i' }}'; htmx.trigger(document.querySelector('#teams-schedule-form input[name=time]'), 'change');">
+              {{ slot|date:"M j, H:i" }}
+            </button>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div style="font-size:12.5px; color:var(--text2);">No fully free slot found in the selected day after the chosen start time.</div>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>

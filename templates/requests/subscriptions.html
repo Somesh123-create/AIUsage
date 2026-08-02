@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Subscriptions{% endblock %}
+
+{% block content %}
+<div style="max-width: 1080px; margin: 0 auto;">
+  <div class="card" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:1rem; margin-bottom:20px;">
+    <div>
+      <h1 style="margin:0; font-size:24px;">My subscriptions</h1>
+      <p style="margin:8px 0 0; color:var(--text2); font-size:14px;">Active access that has already been approved and provisioned.</p>
+    </div>
+  </div>
+
+  <div class="metric-grid" style="margin-bottom:20px;">
+    <div class="metric-card"><div class="metric-label">Active subscriptions</div><div class="metric-value">{{ counts.active }}</div></div>
+    <div class="metric-card"><div class="metric-label" style="color:#4b54c9;">Estimated monthly cost</div><div class="metric-value">${{ counts.monthly_cost }}</div></div>
+  </div>
+
+  <div class="table-wrap">
+    <div class="table-header" style="grid-template-columns:1.2fr 1fr 110px 130px 120px;">
+      <div>Subscription</div><div>Plan</div><div>Seats</div><div>Monthly cost</div><div>Status</div>
+    </div>
+    {% for subscription in subscriptions %}
+    <a href="{% url 'requests:detail' subscription.pk %}" class="table-row" style="grid-template-columns:1.2fr 1fr 110px 130px 120px;">
+      <div>
+        <div style="font-weight:600;">{{ subscription.display_subscription }}</div>
+        <div style="color:var(--text2); font-size:12px;">Approved {{ subscription.decision_at|date:'M j, Y' }}</div>
+      </div>
+      <div>{{ subscription.plan }}</div>
+      <div>{{ subscription.license_count }}</div>
+      <div>${{ subscription.estimated_monthly_cost }}</div>
+      <div><span class="pill" style="background:#e4f5ea; color:#2a9d5b;"><span class="dot" style="background:#2a9d5b;"></span>Active</span></div>
+    </a>
+    {% empty %}
+    <div style="padding:2rem; text-align:center; color:var(--text2);">No active subscriptions yet. Approved requests will appear here.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

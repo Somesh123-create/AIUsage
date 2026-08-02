@@ -1,0 +1,352 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Request #{{ object.pk }}{% endblock %}
+
+{% block content %}
+<div style="max-width: 1180px; margin: 0 auto;">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+    <a href="{% url 'requests:detail' object.pk %}" style="display:inline-flex; align-items:center; gap:6px; color:var(--accent-text); font-weight:600; font-size:13px; text-decoration:none;">&larr; Back</a>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="submit" form="admin-edit-form" class="btn btn-primary">Save changes</button>
+      <a href="{% url 'requests:detail' object.pk %}" class="btn">Cancel</a>
+    </div>
+  </div>
+
+  <div class="card" style="padding:14px 16px; margin-bottom:14px; border-radius:12px;">
+    <div style="display:flex; justify-content:space-between; gap:12px; align-items:flex-start; flex-wrap:wrap;">
+      <div>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div class="mono" style="font-size:15px; font-weight:600;">AIR-{{ object.pk }}</div>
+          {% include "requests/_status_pill.html" with status=object.status status_display=object.get_status_display %}
+        </div>
+        <div style="margin-top:4px; color:var(--text2); font-size:12px;">
+          {{ object.requester.get_full_name|default:object.requester.username }} · {{ object.display_subscription }} · submitted {{ object.created_at|date:'M j, Y' }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="padding:12px 14px; margin-bottom:14px; border-color:var(--accent); background:color-mix(in srgb, var(--accent-bg) 55%, white); color:var(--accent-text); font-size:13px; font-weight:600;">
+    Edit mode - adjust request details before making a decision, then save.
+  </div>
+
+  <form method="post" id="admin-edit-form">
+    {% csrf_token %}
+    {{ formset.management_form }}
+
+    {% if form.non_field_errors %}
+    <div class="card" style="margin-bottom:14px; color:#c9453d; font-size:13px;">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <div style="display:grid; gap:12px;">
+      <section class="card" style="padding:0; border-radius:10px; overflow:hidden;">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-bottom:1px solid var(--border);">
+          <div style="display:flex; align-items:center; gap:8px;"><span class="edit-step">1</span><h2 style="margin:0; font-size:13.5px;">Requestor information</h2></div>
+          <span style="font-size:11px; color:var(--text3);">Auto-filled · read only</span>
+        </div>
+        <div class="edit-grid-3" style="padding:12px;">
+          <div><label class="edit-label">Employee ID</label><div class="mono" style="font-size:13px;">{{ object.employee_id|default:"—" }}</div></div>
+          <div><label class="edit-label">Full name</label><div style="font-size:13px;">{{ object.requester.get_full_name|default:object.requester.username }}</div></div>
+          <div><label class="edit-label">Email</label><div style="font-size:13px;">{{ object.requester.email|default:"—" }}</div></div>
+          <div><label class="edit-label">Business group</label><div style="font-size:13px;">{{ object.business_group|default:"—" }}</div></div>
+          <div><label class="edit-label">Business unit</label><div style="font-size:13px;">{{ object.business_unit|default:"—" }}</div></div>
+          <div><label class="edit-label">Group / Team</label><div style="font-size:13px;">{{ object.group_team|default:"—" }}</div></div>
+        </div>
+      </section>
+
+      <section class="card" style="padding:0; border-radius:10px; overflow:hidden;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 12px; border-bottom:1px solid var(--border); flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:8px;"><span class="edit-step">2</span><h2 style="margin:0; font-size:13.5px;">Proposed users</h2></div>
+          <span id="user-count" style="font-size:11px; color:var(--text3);"></span>
+        </div>
+        <div style="padding:12px;">
+          {% if formset.non_form_errors %}
+          <div style="color:#c9453d; font-size:13px; margin-bottom:10px;">{{ formset.non_form_errors }}</div>
+          {% endif %}
+          <div class="edit-user-table">
+            <div class="edit-user-header">
+              <div>User details</div>
+              <div>Emp. ID</div>
+              <div>Business group</div>
+              <div>Business unit</div>
+              <div>Group</div>
+              <div>Team</div>
+              <div></div>
+            </div>
+            <div id="user-formset-rows" style="display:grid; gap:10px;">
+              {% for user_form in formset %}
+              <div class="edit-user-row" data-user-row {% if user_form.DELETE.value %}data-deleted="true" hidden{% endif %}>
+                <div class="edit-user-maincell">
+                  <div class="edit-user-title" data-row-number>User {{ forloop.counter }}</div>
+                  <div class="field" style="margin:0 0 8px;">
+                    <label>Email</label>
+                    {{ user_form.email }}
+                  </div>
+                  <div class="field" style="margin:0;">
+                    <label>Full name</label>
+                    {{ user_form.name }}
+                  </div>
+                </div>
+                <div class="edit-user-static mono">—</div>
+                <div class="field" style="margin:0;">{{ user_form.business_group }}</div>
+                <div class="field" style="margin:0;">{{ user_form.business_unit }}</div>
+                <div class="edit-user-static">{{ object.group_team|default:"—" }}</div>
+                <div class="field" style="margin:0;">{{ user_form.team }}</div>
+                <div style="display:flex; align-items:flex-start; justify-content:flex-end;">
+                  <button type="button" class="btn remove-user" style="min-width:0; padding:9px 11px;">Remove</button>
+                </div>
+                <div style="display:none;">{{ user_form.id }}{{ user_form.DELETE }}</div>
+                {% if user_form.errors %}
+                <div class="edit-user-errors">{{ user_form.errors }}</div>
+                {% endif %}
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          <button type="button" id="add-user" class="btn" style="margin-top:12px; border-style:dashed;">+ Add user</button>
+        </div>
+      </section>
+
+      <div class="edit-grid-2">
+        <section class="card" style="padding:0; border-radius:10px; overflow:hidden;">
+          <div style="display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--border);"><span class="edit-step">3</span><h2 style="margin:0; font-size:13.5px;">AI tool details</h2></div>
+          <div style="padding:12px; display:grid; gap:14px;">
+            <div class="field"><label>Platform</label>{{ form.tool_platform }}</div>
+            <div class="field"><label>Plan</label>{{ form.plan }}</div>
+            <div class="field"><label>Subscription name</label>{{ form.subscription_name }}</div>
+            <div class="field"><label>Billing cycle</label>{{ form.billing_cycle }}</div>
+          </div>
+        </section>
+
+        <section class="card" style="padding:0; border-radius:10px; overflow:hidden;">
+          <div style="display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--border);"><span class="edit-step">4</span><h2 style="margin:0; font-size:13.5px;">Business justification</h2></div>
+          <div style="padding:12px; display:grid; gap:14px;">
+            <div class="edit-grid-2">
+              <div class="field"><label>Primary purpose</label>{{ form.primary_purpose }}</div>
+              <div class="field"><label>Secondary purpose</label>{{ form.secondary_purpose }}</div>
+            </div>
+            <div class="edit-grid-2">
+              <div class="field"><label>Target audience</label>{{ form.audience }}</div>
+              <div class="field"><label>Duration requested</label>{{ form.duration }}</div>
+            </div>
+            <div class="field"><label>Expected business value / ROI</label>{{ form.business_value }}</div>
+          </div>
+        </section>
+      </div>
+
+      <section class="card" style="padding:0; border-radius:10px; overflow:hidden;">
+        <div style="display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--border);"><span class="edit-step">5</span><h2 style="margin:0; font-size:13.5px;">Security &amp; data</h2></div>
+        <div style="padding:12px;" class="edit-grid-2">
+          <div class="field"><label>Data being shared with the tool</label>{{ form.data_sensitivity }}</div>
+          <div class="field"><label>Additional security notes</label>{{ form.additional_security_notes }}</div>
+        </div>
+      </section>
+
+      <div style="display:none;">
+        {{ form.cost_per_license }}
+        {{ form.license_count }}
+      </div>
+
+      <div class="edit-grid-2">
+        <section class="card" style="padding:0; border-radius:10px; overflow:hidden;">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-bottom:1px solid var(--border);">
+            <div style="display:flex; align-items:center; gap:8px;"><span class="edit-step">6</span><h2 style="margin:0; font-size:13.5px;">Financials &amp; scope</h2></div>
+            <span style="font-size:11px; color:var(--text3);">Auto-calculated</span>
+          </div>
+          <div style="padding:12px; display:grid; gap:10px;">
+            <div style="display:flex; justify-content:space-between; gap:8px;"><span style="font-size:12px; color:var(--text2);">Cost per license / month</span><span class="mono" id="summary-cost" style="font-size:13px;">—</span></div>
+            <div style="display:flex; justify-content:space-between; gap:8px;"><span style="font-size:12px; color:var(--text2);">Number of licenses</span><span class="mono" id="summary-licenses" style="font-size:13px;">0</span></div>
+            <div style="display:flex; justify-content:space-between; gap:8px; border-top:1px solid var(--border); padding-top:8px;"><strong style="font-size:13px;">Total cost / month</strong><strong id="summary-total" style="font-size:16px; color:var(--accent);">—</strong></div>
+          </div>
+        </section>
+
+        <section class="card" style="padding:0; border-radius:10px; overflow:hidden;">
+          <div style="display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--border);"><span class="edit-step">7</span><h2 style="margin:0; font-size:13.5px;">Approvals</h2></div>
+          <div style="padding:12px; display:grid; gap:12px;">
+            <label style="display:flex; align-items:flex-start; gap:10px; font-size:13px; color:var(--text2);">
+              {{ form.approver_confirmed }}
+              <span>I am the BU head (or above) and I approve this request, its budget, and its risk.</span>
+            </label>
+            {% if form.approver_confirmed.errors %}<div style="color:#c9453d; font-size:12.5px;">{{ form.approver_confirmed.errors }}</div>{% endif %}
+            <div class="field">
+              <label>Digital signature</label>
+              {{ form.approver_signature }}
+              {% if form.approver_signature.errors %}<div style="color:#c9453d; font-size:12.5px; margin-top:4px;">{{ form.approver_signature.errors }}</div>{% endif %}
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </form>
+</div>
+
+<template id="empty-user-form-template">
+  <div class="edit-user-row" data-user-row>
+    <div class="edit-user-maincell">
+      <div class="edit-user-title" data-row-number>User</div>
+      <div class="field" style="margin:0 0 8px;">
+        <label>Email</label>
+        {{ formset.empty_form.email }}
+      </div>
+      <div class="field" style="margin:0;">
+        <label>Full name</label>
+        {{ formset.empty_form.name }}
+      </div>
+    </div>
+    <div class="edit-user-static mono">—</div>
+    <div class="field" style="margin:0;">{{ formset.empty_form.business_group }}</div>
+    <div class="field" style="margin:0;">{{ formset.empty_form.business_unit }}</div>
+    <div class="edit-user-static">{{ object.group_team|default:"—" }}</div>
+    <div class="field" style="margin:0;">{{ formset.empty_form.team }}</div>
+    <div style="display:flex; align-items:flex-start; justify-content:flex-end;">
+      <button type="button" class="btn remove-user" style="min-width:0; padding:9px 11px;">Remove</button>
+    </div>
+    <div style="display:none;">{{ formset.empty_form.id }}{{ formset.empty_form.DELETE }}</div>
+  </div>
+</template>
+
+<style>
+  .edit-step { width:18px; height:18px; border-radius:6px; background:var(--surface2); display:grid; place-items:center; font-size:11px; font-weight:600; color:var(--text2); }
+  .edit-label { display:block; font-size:11px; color:var(--text3); margin-bottom:4px; }
+  .edit-grid-2 { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
+  .edit-grid-3 { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; }
+  .edit-user-table { display:grid; gap:10px; }
+  .edit-user-header,
+  .edit-user-row { display:grid; grid-template-columns:minmax(240px, 2fr) minmax(72px, .6fr) minmax(130px, 1fr) minmax(130px, 1fr) minmax(120px, .8fr) minmax(140px, 1fr) auto; gap:10px; align-items:start; }
+  .edit-user-header { font-size:11px; color:var(--text3); text-transform:uppercase; letter-spacing:.04em; padding:0 2px; }
+  .edit-user-row { border:1px solid var(--border); border-radius:12px; background:var(--surface2); padding:12px; }
+  .edit-user-maincell { min-width:0; }
+  .edit-user-title { font-size:12px; font-weight:700; margin-bottom:8px; }
+  .edit-user-static { display:flex; align-items:center; min-height:42px; padding:0 2px; font-size:13px; }
+  .edit-user-errors { grid-column:1 / -1; color:#c9453d; font-size:12.5px; }
+  @media (max-width: 980px) {
+    .edit-grid-2,
+    .edit-grid-3 { grid-template-columns:1fr; }
+    .edit-user-header { display:none; }
+    .edit-user-row { grid-template-columns:1fr; }
+    .edit-user-static { min-height:0; }
+  }
+</style>
+
+<script>
+  (function () {
+    const PRICES = {
+      "Claude Pro": 20,
+      "Claude Team": 30,
+      "Claude Max plan - 5x": 100,
+      "ChatGPT Business": 20,
+      "ChatGPT Plus": 20,
+      "GitHub Copilot Pro": 10,
+      "GitHub Copilot Business": 19,
+      "Microsoft Copilot": 30,
+      "Perplexity Pro": 20,
+      "Perplexity Enterprise Pro": 40,
+    };
+    const maxUsers = 15;
+    const prefix = "users";
+    const rowsContainer = document.getElementById("user-formset-rows");
+    const addUserButton = document.getElementById("add-user");
+    const userCount = document.getElementById("user-count");
+    const totalFormsInput = document.getElementById("id_" + prefix + "-TOTAL_FORMS");
+    const platformInput = document.getElementById("id_tool_platform");
+    const planInput = document.getElementById("id_plan");
+    const billingInput = document.getElementById("id_billing_cycle");
+    const subscriptionInput = document.getElementById("id_subscription_name");
+    const costInput = document.getElementById("id_cost_per_license");
+    const licenseInput = document.getElementById("id_license_count");
+    const template = document.getElementById("empty-user-form-template");
+
+    function activeRows() {
+      return Array.from(rowsContainer.querySelectorAll("[data-user-row]")).filter((row) => row.dataset.deleted !== "true");
+    }
+
+    function syncVisibleRows() {
+      const rows = activeRows();
+      rows.forEach((row, index) => {
+        const title = row.querySelector("[data-row-number]");
+        if (title) {
+          title.textContent = "User " + (index + 1);
+        }
+      });
+      if (userCount) {
+        userCount.textContent = rows.length + " of " + maxUsers + " users added";
+      }
+      if (licenseInput) {
+        licenseInput.value = rows.length;
+      }
+      if (addUserButton) {
+        addUserButton.disabled = rows.length >= maxUsers;
+      }
+      updateSummary();
+    }
+
+    function updateSummary() {
+      const rowCount = activeRows().length;
+      const plan = planInput ? planInput.value : "";
+      const platform = platformInput ? platformInput.value : "";
+      const billing = billingInput ? billingInput.options[billingInput.selectedIndex]?.text : "Monthly";
+      const subscription = subscriptionInput ? subscriptionInput.value.trim() : "";
+      const price = PRICES[plan] || 0;
+      const total = price * rowCount;
+
+      if (costInput) {
+        costInput.value = price ? price.toFixed(2) : "0.00";
+      }
+      document.getElementById("summary-cost").textContent = price ? "$" + price.toFixed(2) : "—";
+      document.getElementById("summary-licenses").textContent = rowCount;
+      document.getElementById("summary-total").textContent = total ? "$" + total.toFixed(2) : "—";
+
+      const summaryLabel = subscription || (platform && plan ? platform + " - " + plan : billing || "—");
+      document.getElementById("summary-cost").setAttribute("title", summaryLabel);
+    }
+
+    function wireRow(row) {
+      const removeButton = row.querySelector(".remove-user");
+      if (removeButton) {
+        removeButton.addEventListener("click", function () {
+          if (activeRows().length <= 1) {
+            return;
+          }
+          const deleteInput = row.querySelector("input[name$='-DELETE']");
+          if (deleteInput) {
+            deleteInput.checked = true;
+          }
+          row.dataset.deleted = "true";
+          row.hidden = true;
+          syncVisibleRows();
+        });
+      }
+
+      row.querySelectorAll("input, select, textarea").forEach((element) => {
+        element.addEventListener("input", updateSummary);
+        element.addEventListener("change", updateSummary);
+      });
+    }
+
+    function addUserRow() {
+      if (!template || !totalFormsInput || activeRows().length >= maxUsers) {
+        return;
+      }
+      const formIndex = Number(totalFormsInput.value);
+      const html = template.innerHTML.replace(/__prefix__/g, String(formIndex));
+      rowsContainer.insertAdjacentHTML("beforeend", html);
+      totalFormsInput.value = String(formIndex + 1);
+      const row = rowsContainer.lastElementChild;
+      wireRow(row);
+      syncVisibleRows();
+    }
+
+    rowsContainer.querySelectorAll("[data-user-row]").forEach(wireRow);
+    if (addUserButton) {
+      addUserButton.addEventListener("click", addUserRow);
+    }
+    [platformInput, planInput, billingInput, subscriptionInput].forEach((element) => {
+      if (element) {
+        element.addEventListener("input", updateSummary);
+        element.addEventListener("change", updateSummary);
+      }
+    });
+    syncVisibleRows();
+  })();
+</script>
+{% endblock %}

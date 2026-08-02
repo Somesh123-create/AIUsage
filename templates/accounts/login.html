@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Sign in{% endblock %}
+
+{% block content %}
+<div class="login-shell" style="margin:-26px;">
+  <div class="login-brand">
+    <div style="font-size:20px; font-weight:600;">AI Access Governance</div>
+    <div>
+      <div style="font-size:28px; font-weight:600; line-height:1.3; margin-bottom:12px;">Govern every AI tool request, in one place.</div>
+      <div style="opacity:.8; font-size:14px;">Request, review, approve, and schedule — with full audit trail.</div>
+    </div>
+    <div style="opacity:.6; font-size:12.5px;">&copy; {% now "Y" %} AI Access Governance</div>
+  </div>
+  <div class="login-form-side">
+    <div class="login-card">
+      <h1 style="margin:0 0 6px; font-size:22px;">Sign in</h1>
+      <p style="margin:0 0 20px; color:var(--text2); font-size:13.5px;">Choose Administrator or Employee, then enter your credentials.</p>
+
+      <div class="role-tabs">
+        <button type="button" data-role="admin" class="role-tab">Administrator</button>
+        <button type="button" data-role="employee" class="role-tab">Employee</button>
+      </div>
+
+      <button type="button" id="azure-login-btn" class="azure-btn" {% if not azure_configured %}disabled title="Azure SSO is not configured yet"{% else %}data-azure-url="{% url 'accounts:azure_login' %}"{% endif %}>
+        Sign in with Microsoft
+      </button>
+
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="role" id="id_role" value="{{ selected_role|default:'employee' }}" />
+        {% if form.non_field_errors %}
+          <div style="margin-bottom:12px; color:#c9453d; font-size:13px;">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="field" style="margin-bottom:12px;">
+          <label>Email address</label>
+          {{ form.username }}
+        </div>
+        <div class="field" style="margin-bottom:16px;">
+          <label>Password</label>
+          {{ form.password }}
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Sign in</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  const tabs = document.querySelectorAll('.role-tab');
+  const roleInput = document.getElementById('id_role');
+
+  function setRole(role) {
+    roleInput.value = role;
+    tabs.forEach(tab => tab.classList.toggle('active', tab.dataset.role === role));
+  }
+
+  tabs.forEach(tab => tab.addEventListener('click', () => setRole(tab.dataset.role)));
+  setRole(roleInput.value || 'employee');
+
+  const azureBtn = document.getElementById('azure-login-btn');
+  if (azureBtn && azureBtn.dataset.azureUrl) {
+    azureBtn.addEventListener('click', () => {
+      const role = (roleInput.value || 'employee').toLowerCase();
+      window.location.href = azureBtn.dataset.azureUrl + '?role=' + encodeURIComponent(role);
+    });
+  }
+</script>
+{% endblock %}

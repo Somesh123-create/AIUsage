@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+<div style="max-width: 780px; margin: 0 auto; display:grid; gap:14px;">
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+    <div>
+      <h1 style="margin:0; font-size:24px; font-weight:600; letter-spacing:-.3px;">Profile</h1>
+      <p style="margin:5px 0 0; color:var(--text2); font-size:13px;">Manage your personal details. Some fields are managed by IT and can't be changed.</p>
+    </div>
+    <button type="button" class="btn" onclick="document.getElementById('profile-edit-modal').style.display='grid'">Edit profile</button>
+  </div>
+
+  <section class="card" style="padding:12px 14px; border-color:#efc36f; background:#fff8e8;">
+    <div style="display:flex; gap:10px; align-items:flex-start;">
+      <div style="color:#c3830a; font-size:14px; line-height:1;">&#9888;</div>
+      <div>
+        <div style="font-size:12px; font-weight:700; color:#9a6500;">{{ renewing_soon_count }} subscription(s) expiring soon</div>
+        <div style="font-size:12px; color:#9a6500; margin-top:3px;">
+          {% if renewing_soon_count %}
+            {{ renewing_soon_names }} {% if renewing_soon_count == 1 %}renews{% else %}renew within 10 days{% endif %}. Review your active subscriptions below or contact IT to renew.
+          {% else %}
+            No renewals are due in the next 10 days. Review your active subscriptions below for the latest status.
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" style="padding:0; overflow:hidden;">
+    <div style="display:flex; align-items:center; gap:14px; padding:18px 18px 16px; border-bottom:1px solid var(--border);">
+      <div style="width:42px; height:42px; border-radius:999px; background:var(--accent-bg); color:var(--accent-text); display:grid; place-items:center; font-size:14px; font-weight:700; flex-shrink:0;">
+        {{ request.user.get_full_name|default:request.user.username|slice:":1"|upper }}
+      </div>
+      <div style="min-width:0;">
+        <div style="font-size:15px; font-weight:700;">{{ request.user.get_full_name|default:request.user.username }}</div>
+        <div style="font-size:12px; color:var(--text2); margin-top:2px;">{{ request.user.profile.job_title|default:"Role not set" }} · {{ request.user.profile.business_group|default:"Business group not set" }}{% if request.user.profile.business_unit %} · {{ request.user.profile.business_unit }}{% endif %}</div>
+      </div>
+    </div>
+
+    <div style="padding:16px 18px; display:grid; gap:16px;">
+      <div>
+        <div style="font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--text3); margin-bottom:10px;">Managed by IT · read-only</div>
+        <div class="profile-grid-2">
+          <div class="field"><label>Employee ID</label><input type="text" value="{{ request.user.profile.employee_id|default:'' }}" disabled></div>
+          <div class="field"><label>Email address</label><input type="email" value="{{ request.user.email|default:'' }}" disabled></div>
+          <div class="field"><label>Business group</label><input type="text" value="{{ request.user.profile.business_group|default:'' }}" disabled></div>
+          <div class="field"><label>Business unit</label><input type="text" value="{{ request.user.profile.business_unit|default:'' }}" disabled></div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--text3); margin-bottom:10px;">Personal details</div>
+        <div class="profile-grid-2">
+          <div class="field"><label>Full name</label><input type="text" value="{{ request.user.get_full_name|default:request.user.username }}" disabled></div>
+          <div class="field"><label>Job title</label><input type="text" value="{{ request.user.profile.job_title|default:'' }}" disabled></div>
+          <div class="field"><label>Phone</label><input type="text" value="{{ request.user.profile.phone|default:'' }}" disabled></div>
+          <div class="field"><label>Location</label><input type="text" value="{{ request.user.profile.location|default:'' }}" disabled></div>
+          <div class="field"><label>Time zone</label><input type="text" value="{{ request.user.profile.timezone|default:'' }}" disabled></div>
+          <div class="field"><label>Group / Team</label><input type="text" value="{{ request.user.profile.group_team|default:'' }}" disabled></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" style="padding:0; overflow:hidden;">
+    <div style="padding:14px 18px; border-bottom:1px solid var(--border);">
+      <div style="font-size:14px; font-weight:700;">My subscriptions</div>
+      <div style="font-size:12px; color:var(--text2); margin-top:3px;">AI tool licenses currently assigned to you.</div>
+    </div>
+    <div style="padding:16px 14px; display:grid; gap:10px;">
+      {% for card in subscription_cards %}
+      <a href="{% url 'requests:detail' card.request.pk %}" class="profile-subscription-card{% if card.is_renewing_soon %} warning{% endif %}">
+        <div class="profile-subscription-head">
+          <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+            <div class="profile-subscription-mark">{{ card.request.tool_platform|slice:":1"|upper }}</div>
+            <div style="min-width:0;">
+              <div style="font-size:12.5px; font-weight:700; color:var(--text);">{{ card.request.display_subscription }}</div>
+              <div style="font-size:11px; color:var(--text2); margin-top:2px;">{{ card.request.plan }} · assigned {{ card.assigned_date|date:'M j, Y' }}</div>
+            </div>
+          </div>
+          {% if card.is_renewing_soon %}
+          <span class="profile-subscription-pill profile-subscription-pill-warning">{{ card.days_until_renewal }} day{{ card.days_until_renewal|pluralize }} left</span>
+          {% else %}
+          <span class="profile-subscription-pill profile-subscription-pill-active">Active</span>
+          {% endif %}
+        </div>
+        <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:10px; align-items:center;">
+          <div style="font-size:11px; color:var(--text2);">{{ card.request.license_count }} seat{{ card.request.license_count|pluralize }} · {{ card.request.billing_cycle }} renewal</div>
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div style="font-size:11px; color:var(--text2);">Renews {{ card.renewal_date|date:'M j, Y' }}</div>
+            {% if card.is_renewing_soon %}<span class="profile-renew-chip">Renew</span>{% endif %}
+          </div>
+        </div>
+      </a>
+      {% empty %}
+      <div style="padding:14px; border:1px dashed var(--border-strong); border-radius:12px; text-align:center; color:var(--text2); font-size:13px;">No active subscriptions yet. Approved requests will appear here.</div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card" style="padding:0; overflow:hidden;">
+    <div style="padding:14px 18px; border-bottom:1px solid var(--border);">
+      <div style="font-size:14px; font-weight:700;">Notification settings</div>
+      <div style="font-size:12px; color:var(--text2); margin-top:3px;">Choose what you get notified about, in-app and by email.</div>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <div style="display:grid;">
+        <div class="profile-notify-row">
+          <div>
+            <div class="profile-notify-title">Request status updates</div>
+            <div class="profile-notify-copy">When a request moves to a new stage.</div>
+          </div>
+          <label class="profile-switch">{{ notification_form.request_status_updates }}<span class="profile-slider"></span></label>
+        </div>
+        <div class="profile-notify-row">
+          <div>
+            <div class="profile-notify-title">Clarification requests</div>
+            <div class="profile-notify-copy">When a reviewer asks you for more detail.</div>
+          </div>
+          <label class="profile-switch">{{ notification_form.clarification_requests }}<span class="profile-slider"></span></label>
+        </div>
+        <div class="profile-notify-row">
+          <div>
+            <div class="profile-notify-title">Approvals &amp; provisioning</div>
+            <div class="profile-notify-copy">When a request is approved and licenses are ready.</div>
+          </div>
+          <label class="profile-switch">{{ notification_form.approvals_and_provisioning }}<span class="profile-slider"></span></label>
+        </div>
+        <div class="profile-notify-row">
+          <div>
+            <div class="profile-notify-title">Subscription expiry reminders</div>
+            <div class="profile-notify-copy">10 days before any assigned license renews.</div>
+          </div>
+          <label class="profile-switch">{{ notification_form.subscription_expiry_reminders }}<span class="profile-slider"></span></label>
+        </div>
+        <div class="profile-notify-row">
+          <div>
+            <div class="profile-notify-title">Weekly digest</div>
+            <div class="profile-notify-copy">A Monday summary of your requests and licenses.</div>
+          </div>
+          <label class="profile-switch">{{ notification_form.weekly_digest }}<span class="profile-slider"></span></label>
+        </div>
+        <div class="profile-notify-row">
+          <div>
+            <div class="profile-notify-title">Product news</div>
+            <div class="profile-notify-copy">Important updates about supported AI tools.</div>
+          </div>
+          <label class="profile-switch">{{ notification_form.product_news }}<span class="profile-slider"></span></label>
+        </div>
+      </div>
+      <div style="padding:14px 18px; border-top:1px solid var(--border); display:flex; justify-content:flex-end;">
+        <button type="submit" class="btn btn-primary">Save notification settings</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<div id="profile-edit-modal" class="modal-backdrop" style="display:{% if profile_form.errors %}grid{% else %}none{% endif %};" onclick="if(event.target.id==='profile-edit-modal'){this.style.display='none';}">
+  <div class="modal-panel-center" style="width:520px; padding:0;" onclick="event.stopPropagation()">
+    <div style="padding:18px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:12px;">
+      <div>
+        <div style="font-size:16px; font-weight:700;">Edit profile</div>
+        <div style="font-size:12px; color:var(--text2); margin-top:3px;">Update the personal details that you manage directly.</div>
+      </div>
+      <button type="button" class="btn" style="width:32px; height:32px; padding:0; justify-content:center;" onclick="document.getElementById('profile-edit-modal').style.display='none'">✕</button>
+    </div>
+    <form method="post" style="padding:20px; display:grid; gap:14px;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="profile">
+      {% if profile_form.non_field_errors %}
+      <div style="color:#c9453d; font-size:12.5px;">{{ profile_form.non_field_errors }}</div>
+      {% endif %}
+      <div class="profile-grid-2">
+        <div class="field">
+          <label>First name</label>
+          {{ profile_form.first_name }}
+          {% if profile_form.first_name.errors %}<div style="color:#c9453d; font-size:12px; margin-top:4px;">{{ profile_form.first_name.errors }}</div>{% endif %}
+        </div>
+        <div class="field">
+          <label>Last name</label>
+          {{ profile_form.last_name }}
+          {% if profile_form.last_name.errors %}<div style="color:#c9453d; font-size:12px; margin-top:4px;">{{ profile_form.last_name.errors }}</div>{% endif %}
+        </div>
+        <div class="field">
+          <label>Phone</label>
+          {{ profile_form.phone }}
+          {% if profile_form.phone.errors %}<div style="color:#c9453d; font-size:12px; margin-top:4px;">{{ profile_form.phone.errors }}</div>{% endif %}
+        </div>
+        <div class="field">
+          <label>Location</label>
+          {{ profile_form.location }}
+          {% if profile_form.location.errors %}<div style="color:#c9453d; font-size:12px; margin-top:4px;">{{ profile_form.location.errors }}</div>{% endif %}
+        </div>
+      </div>
+      <div class="field">
+        <label>Time zone</label>
+        {{ profile_form.timezone }}
+        {% if profile_form.timezone.errors %}<div style="color:#c9453d; font-size:12px; margin-top:4px;">{{ profile_form.timezone.errors }}</div>{% endif %}
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; border-top:1px solid var(--border); padding-top:16px;">
+        <button type="button" class="btn" onclick="document.getElementById('profile-edit-modal').style.display='none'">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save profile</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+  .profile-grid-2 { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px; }
+  .profile-subscription-card { display:block; border:1px solid var(--border); border-radius:12px; padding:12px; background:var(--surface); color:inherit; }
+  .profile-subscription-card:hover { background:var(--surface2); }
+  .profile-subscription-card.warning { border-color:#efc36f; background:#fffdf6; }
+  .profile-subscription-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .profile-subscription-mark { width:24px; height:24px; border-radius:8px; background:var(--surface2); display:grid; place-items:center; color:var(--text); font-size:11px; font-weight:700; flex-shrink:0; }
+  .profile-subscription-pill { display:inline-flex; align-items:center; padding:3px 8px; border-radius:999px; font-size:10.5px; font-weight:700; white-space:nowrap; }
+  .profile-subscription-pill-active { background:#e4f5ea; color:#1f7a44; }
+  .profile-subscription-pill-warning { background:#fff1c7; color:#9a6500; }
+  .profile-renew-chip { display:inline-flex; align-items:center; padding:4px 9px; border-radius:9px; background:var(--accent); color:#fff; font-size:11px; font-weight:700; }
+  .profile-notify-row { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:14px 18px; border-top:1px solid var(--border); }
+  .profile-notify-row:first-child { border-top:none; }
+  .profile-notify-title { font-size:12.5px; font-weight:700; }
+  .profile-notify-copy { font-size:11px; color:var(--text2); margin-top:3px; }
+  .profile-switch { position:relative; width:40px; height:24px; display:inline-block; flex-shrink:0; }
+  .profile-switch input { position:absolute; inset:0; opacity:0; cursor:pointer; margin:0; }
+  .profile-slider { position:absolute; inset:0; border-radius:999px; background:var(--surface3); transition:.2s ease; }
+  .profile-slider::before { content:""; position:absolute; width:18px; height:18px; left:3px; top:3px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.18); transition:.2s ease; }
+  .profile-switch input:checked + .profile-slider { background:var(--accent); }
+  .profile-switch input:checked + .profile-slider::before { transform:translateX(16px); }
+  @media (max-width: 720px) {
+    .profile-grid-2 { grid-template-columns:1fr; }
+    .profile-notify-row,
+    .profile-subscription-head { align-items:flex-start; }
+    .profile-notify-row { flex-direction:column; }
+  }
+</style>
+{% endblock %}

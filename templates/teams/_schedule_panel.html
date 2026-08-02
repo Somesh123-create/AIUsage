@@ -1,0 +1,86 @@
+{% load static %}
+<div class="modal-backdrop side" id="teams-panel-backdrop" onclick="if(event.target===this) this.remove()">
+  <div class="modal-panel-side">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <h2 style="margin:0; font-size:18px;">Schedule Teams meeting</h2>
+      <button type="button" class="btn-text" onclick="document.getElementById('teams-panel-backdrop').remove()">&times;</button>
+    </div>
+
+    <p style="color:var(--text2); font-size:12.5px; margin-bottom:16px;">Request #{{ ticket.pk }} &middot; {{ ticket.display_subscription }}</p>
+
+    {% if error %}
+      <div style="margin-bottom:14px; padding:10px 14px; border-radius:10px; background:#fbe6e6; color:#c9453d; font-size:13px;">{{ error }}</div>
+    {% endif %}
+
+    {% if not connected %}
+      <p style="color:var(--text2); font-size:13.5px; margin-bottom:16px;">Connect your Microsoft account to schedule a real Teams meeting for this ticket.</p>
+      <a class="btn btn-primary" href="{% url 'accounts:azure_login' %}">Connect Microsoft account</a>
+    {% else %}
+      <form id="teams-schedule-form" hx-post="{% url 'teams:schedule' ticket.pk %}" hx-target="#teams-panel-root" hx-swap="innerHTML">
+        {% csrf_token %}
+        <div class="field" style="margin-bottom:14px;">
+          <label>Subject</label>
+          <input type="text" name="subject" value="{{ default_subject }}" required>
+        </div>
+        <div style="display:flex; gap:12px; margin-bottom:14px;">
+          <div class="field" style="flex:1;">
+            <label>Date</label>
+            <input type="date" name="date" value="{{ default_date }}" required
+              hx-post="{% url 'teams:availability' ticket.pk %}"
+              hx-trigger="change"
+              hx-target="#availability-panel"
+              hx-swap="innerHTML"
+              hx-include="#teams-schedule-form">
+          </div>
+          <div class="field" style="flex:1;">
+            <label>Time</label>
+            <input type="time" name="time" value="{{ default_time }}" required
+              hx-post="{% url 'teams:availability' ticket.pk %}"
+              hx-trigger="change"
+              hx-target="#availability-panel"
+              hx-swap="innerHTML"
+              hx-include="#teams-schedule-form">
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:14px;">
+          <label>Duration</label>
+          <select name="duration"
+            hx-post="{% url 'teams:availability' ticket.pk %}"
+            hx-trigger="change"
+            hx-target="#availability-panel"
+            hx-swap="innerHTML"
+            hx-include="#teams-schedule-form">
+            {% for d in duration_choices %}
+            <option value="{{ d }}" {% if d == 30 %}selected{% endif %}>{{ d }} minutes</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field" style="margin-bottom:14px;">
+          <label>Agenda</label>
+          <textarea name="agenda" rows="5">{{ default_agenda }}</textarea>
+        </div>
+        <div class="field" style="margin-bottom:18px;">
+          <label>Attendees (one email per line)</label>
+          <textarea name="attendees" rows="4"
+            hx-post="{% url 'teams:availability' ticket.pk %}"
+            hx-trigger="keyup changed delay:500ms"
+            hx-target="#availability-panel"
+            hx-swap="innerHTML"
+            hx-include="#teams-schedule-form">{{ default_attendees }}</textarea>
+        </div>
+
+        <div id="availability-panel"
+          hx-post="{% url 'teams:availability' ticket.pk %}"
+          hx-trigger="load"
+          hx-target="this"
+          hx-swap="innerHTML"
+          hx-include="#teams-schedule-form"
+          style="margin-bottom:18px;">
+          <div style="padding:10px 12px; border:1px dashed var(--border); border-radius:10px; color:var(--text2); font-size:13px;">Checking attendee availability…</div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Send Teams invite</button>
+      </form>
+    {% endif %}
+  </div>
+</div>

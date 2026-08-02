@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Decision{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 560px; margin: 2rem auto;">
+  <h1 style="margin:0 0 8px; font-size:20px;">{% if action == 'approve' %}Approve{% elif action == 'deny' %}Deny{% else %}Request clarification{% endif %} request #{{ request_obj.pk }}</h1>
+  <p style="margin:0 0 18px; color:var(--text2); font-size:13.5px;">Add an optional note for the requester and confirm the decision.</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="field" style="margin-bottom:16px;">
+      <label>Decision comment</label>
+      <textarea name="decision_comment" rows="5"></textarea>
+    </div>
+    <div style="display:flex; gap:10px;">
+      <button type="submit" class="btn btn-primary">Confirm</button>
+      <a href="{% url 'requests:detail' request_obj.pk %}" class="btn">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

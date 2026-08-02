@@ -1,0 +1,19 @@
+<div class="user-row">
+  <div class="user-row-head">
+    <span class="row-title">User</span>
+    <button type="button" class="remove-row" aria-label="Remove user">&times;</button>
+  </div>
+  <div class="grid-2">
+    <div class="field"><label>Full name</label>{{ uform.name }}</div>
+    <div class="field"><label>Email</label>{{ uform.email }}</div>
+  </div>
+  <div class="grid-3">
+    <div class="field"><label>Team</label>{{ uform.team }}</div>
+    <div class="field"><label>Business group</label>{{ uform.business_group }}</div>
+    <div class="field"><label>Business unit</label>{{ uform.business_unit }}</div>
+  </div>
+  {{ uform.id }}
+  {% if uform.errors %}
+  <div style="color:#c9453d; font-size:12.5px;">{{ uform.errors }}</div>
+  {% endif %}
+</div>

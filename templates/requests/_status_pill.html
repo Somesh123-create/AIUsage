@@ -1,0 +1,6 @@
+{% if status == "submitted" %}<span class="pill" style="background:#fdf2dc; color:#d29200;"><span class="dot" style="background:#d29200;"></span>{{ status_display }}</span
+>{% elif status == "clarify" %}<span class="pill" style="background:#f0e9fc; color:#8256d6;"><span class="dot" style="background:#8256d6;"></span>{{ status_display }}</span
+>{% elif status == "approved" %}<span class="pill" style="background:#e4f5ea; color:#2a9d5b;"><span class="dot" style="background:#2a9d5b;"></span>{{ status_display }}</span
+>{% elif status == "denied" %}<span class="pill" style="background:#fbe6e6; color:#d24a43;"><span class="dot" style="background:#d24a43;"></span>{{ status_display }}</span
+>{% else %}<span class="pill" style="background:var(--surface2); color:var(--text2);"><span class="dot" style="background:var(--text3);"></span>{{ status_display }}</span
+>{% endif %}

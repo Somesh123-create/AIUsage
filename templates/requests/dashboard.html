@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Access requests{% endblock %}
+
+{% block content %}
+<div style="max-width: 1160px; margin: 0 auto;">
+  <div style="display:flex; justify-content:space-between; gap:1rem; align-items:flex-end; margin-bottom:20px; flex-wrap:wrap;">
+    <div>
+      <h1 style="margin:0; font-size:26px;">Access requests</h1>
+      <p style="margin:6px 0 0; color:var(--text2); font-size:14px;">Review and action AI tool access tickets across the organization.</p>
+    </div>
+  </div>
+
+  <div class="metric-grid" style="margin-bottom:20px;">
+    <div class="metric-card"><div class="metric-label">Total requests</div><div class="metric-value">{{ counts.total }}</div></div>
+    <div class="metric-card"><div class="metric-label" style="color:#d29200;">Awaiting action</div><div class="metric-value">{{ counts.awaiting }}</div></div>
+    <div class="metric-card"><div class="metric-label" style="color:#8256d6;">Needs clarification</div><div class="metric-value">{{ counts.clarify }}</div></div>
+    <div class="metric-card"><div class="metric-label" style="color:#2a9d5b;">Approved</div><div class="metric-value">{{ counts.approved }}</div></div>
+    <div class="metric-card"><div class="metric-label" style="color:#d24a43;">Denied</div><div class="metric-value">{{ counts.denied }}</div></div>
+  </div>
+
+  <div style="display:flex; gap:10px; align-items:center; margin-bottom:14px; flex-wrap:wrap;">
+    <div class="field" style="max-width:280px; margin:0;">
+      <input type="text" name="q" placeholder="Search requester, tool, plan…" value="{{ search_query }}"
+        hx-get="{% url 'requests:dashboard' %}" hx-trigger="keyup changed delay:300ms" hx-target="#ticket-table" hx-swap="outerHTML"
+        hx-include="[name='status']" />
+    </div>
+    <select name="status" hx-get="{% url 'requests:dashboard' %}" hx-trigger="change" hx-target="#ticket-table" hx-swap="outerHTML" hx-include="[name='q']"
+      style="padding:9px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--text); font-size:13.5px;">
+      <option value="" {% if not status_filter %}selected{% endif %}>All statuses</option>
+      <option value="submitted" {% if status_filter == "submitted" %}selected{% endif %}>Pending</option>
+      <option value="clarify" {% if status_filter == "clarify" %}selected{% endif %}>Needs clarification</option>
+      <option value="approved" {% if status_filter == "approved" %}selected{% endif %}>Approved</option>
+      <option value="denied" {% if status_filter == "denied" %}selected{% endif %}>Denied</option>
+    </select>
+  </div>
+
+  {% include "requests/_ticket_table.html" %}
+</div>
+{% endblock %}

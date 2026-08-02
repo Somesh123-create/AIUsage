@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}My requests{% endblock %}
+
+{% block content %}
+<div style="max-width: 1080px; margin: 0 auto;">
+  <div class="card" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:1rem; margin-bottom:20px;">
+    <div>
+      <h1 style="margin:0; font-size:24px;">My requests</h1>
+      <p style="margin:8px 0 0; color:var(--text2); font-size:14px;">Track the status of your AI access requests and submit a new request.</p>
+    </div>
+    <a href="{% url 'requests:create' %}" class="btn btn-primary">+ New request</a>
+  </div>
+
+  <div class="metric-grid" style="margin-bottom:20px;">
+    <div class="metric-card"><div class="metric-label">Total requests</div><div class="metric-value">{{ counts.total }}</div></div>
+    <div class="metric-card"><div class="metric-label" style="color:#d29200;">Pending</div><div class="metric-value">{{ counts.pending }}</div></div>
+  </div>
+
+  <div class="table-wrap">
+    <div class="table-header" style="grid-template-columns:1.4fr 1fr 1fr 150px 24px;">
+      <div>Requester</div><div>Platform</div><div>Plan</div><div>Status</div><div></div>
+    </div>
+    {% for request in requests %}
+    <a href="{% url 'requests:detail' request.pk %}" class="table-row" style="grid-template-columns:1.4fr 1fr 1fr 150px 24px;">
+      <div>
+        <div style="font-weight:600;">{{ request.requester.get_full_name|default:request.requester.username }}</div>
+        <div style="color:var(--text2); font-size:12.5px;">Submitted {{ request.created_at|date:'M j, Y' }}</div>
+      </div>
+      <div>{{ request.tool_platform }}</div>
+      <div>{{ request.plan }}</div>
+      <div>{% include "requests/_status_pill.html" with status=request.status status_display=request.get_status_display %}</div>
+      <div style="text-align:right; color:var(--text3);">&rsaquo;</div>
+    </a>
+    {% empty %}
+    <div style="padding:2rem; text-align:center; color:var(--text2);">No requests yet. Submit one to get started.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

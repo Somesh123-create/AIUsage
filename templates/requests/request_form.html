@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+
+{% block title %}New AI tool request{% endblock %}
+
+{% block content %}
+<div style="max-width: 1180px; margin: 0 auto;">
+  <a href="{% url 'requests:employee_dashboard' %}" style="display:inline-flex; align-items:center; gap:6px; color:var(--accent-text); font-weight:600; font-size:13.5px; text-decoration:none; margin-bottom:14px;">&larr; Back to my requests</a>
+  <h1 style="margin:0 0 6px; font-size:24px;">New AI tool request</h1>
+  <p style="margin:0 0 20px; color:var(--text2); font-size:14px;">Complete the sections below. Requestor details auto-fill from your account.</p>
+
+  <div class="request-grid">
+    <div>
+      <section class="card" style="margin-bottom:16px;">
+        <div class="section-title"><span>1</span><h2 style="margin:0; font-size:15px;">Requestor information</h2></div>
+        <p class="hint">Pulled from your signed-in account.</p>
+        <div class="grid-3">
+          <div class="field"><label>Employee ID</label><input type="text" value="{{ request.user.profile.employee_id }}" disabled></div>
+          <div class="field"><label>Full name</label><input type="text" value="{{ request.user.get_full_name|default:request.user.username }}" disabled></div>
+          <div class="field"><label>Email</label><input type="email" value="{{ request.user.email }}" disabled></div>
+          <div class="field"><label>Business group</label><input type="text" value="{{ request.user.profile.business_group }}" disabled></div>
+          <div class="field"><label>Business unit</label><input type="text" value="{{ request.user.profile.business_unit }}" disabled></div>
+          <div class="field"><label>Group / Team</label><input type="text" value="{{ request.user.profile.group_team }}" disabled></div>
+        </div>
+      </section>
+
+      <form method="post" id="request-form">
+        {% csrf_token %}
+        {{ formset.management_form }}
+
+        {% if form.non_field_errors %}
+          <div class="card" style="margin-bottom:16px; color:#c9453d; font-size:13.5px;">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <section class="card" style="margin-bottom:16px;">
+          <div class="section-title"><span>2</span><h2 style="margin:0; font-size:15px;">Proposed users</h2></div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin:6px 0 12px;">
+            <p class="hint" style="margin:0;">Add up to 15 people who will use this tool.</p>
+            <div id="user-count" style="font-size:12.5px; color:var(--text2);"></div>
+          </div>
+          {% if formset.non_form_errors %}
+            <div style="color:#c9453d; font-size:13px; margin-bottom:10px;">{{ formset.non_form_errors }}</div>
+          {% endif %}
+          <div id="user-formset-rows" style="display:grid; gap:12px;">
+            {% for uform in formset %}
+              {% include "requests/_user_formset_row.html" with uform=uform %}
+            {% endfor %}
+          </div>
+          <button type="button" id="add-user" class="btn" style="width:100%; justify-content:center; margin-top:12px; border-style:dashed;">+ Add another user</button>
+        </section>
+
+        <section class="card" style="margin-bottom:16px;">
+          <div class="section-title"><span>3</span><h2 style="margin:0; font-size:15px;">AI tool details</h2></div>
+          <div class="grid-3">
+            <div class="field"><label>Platform</label>{{ form.tool_platform }}</div>
+            <div class="field"><label>Plan</label>{{ form.plan }}</div>
+            <div class="field"><label>Subscription name <span style="color:var(--text3);">(optional)</span></label>{{ form.subscription_name }}</div>
+          </div>
+          <div class="grid-3" style="margin-top:14px;">
+            <div class="field"><label>Billing cycle</label>{{ form.billing_cycle }}</div>
+          </div>
+        </section>
+
+        <section class="card" style="margin-bottom:16px;">
+          <div class="section-title"><span>4</span><h2 style="margin:0; font-size:15px;">Business justification</h2></div>
+          <div class="grid-2">
+            <div class="field"><label>Primary purpose</label>{{ form.primary_purpose }}</div>
+            <div class="field"><label>Secondary purpose</label>{{ form.secondary_purpose }}</div>
+          </div>
+          <div class="grid-2" style="margin-top:14px;">
+            <div class="field"><label>Target audience</label>{{ form.audience }}</div>
+            <div class="field"><label>Duration requested</label>{{ form.duration }}</div>
+          </div>
+          <div class="field" style="margin-top:14px;"><label>Expected business value / ROI</label>{{ form.business_value }}</div>
+        </section>
+
+        <section class="card">
+          <div class="section-title"><span>5</span><h2 style="margin:0; font-size:15px;">Security and data</h2></div>
+          <div class="grid-2">
+            <div class="field"><label>Data being shared with the tool</label>{{ form.data_sensitivity }}</div>
+            <div class="field"><label>Additional security notes</label>{{ form.additional_security_notes }}</div>
+          </div>
+        </section>
+      </form>
+    </div>
+
+    <aside>
+      <section class="card" style="position:sticky; top:16px;">
+        <h2 style="margin:0 0 4px; font-size:15px;">Request summary</h2>
+        <p class="hint" style="margin:0 0 16px;">Auto-calculated from your selections.</p>
+        <div style="display:grid; gap:12px; margin-bottom:16px;">
+          <div><label class="summary-label">Subscription</label><div class="summary-value" id="summary-subscription">&mdash;</div></div>
+          <div><label class="summary-label">Licenses</label><div class="summary-value" id="summary-licenses">0</div></div>
+          <div><label class="summary-label">Cost / license</label><div class="summary-value" id="summary-cost">&mdash;</div></div>
+          <div><label class="summary-label">Billing</label><div class="summary-value" id="summary-billing">Monthly</div></div>
+          <div style="padding-top:12px; border-top:1px solid var(--border);"><label class="summary-label">Total / month</label><div class="summary-value" id="summary-total" style="font-size:18px; font-weight:700;">&mdash;</div></div>
+        </div>
+
+        <div style="padding-top:16px; border-top:1px solid var(--border); display:grid; gap:12px;">
+          <label style="display:flex; align-items:flex-start; gap:10px; font-size:13px; color:var(--text2);">
+            {{ form.approver_confirmed }}
+            <span>My BU head (or above) approves this request, its budget, and risk.</span>
+          </label>
+          {% if form.approver_confirmed.errors %}<div style="color:#c9453d; font-size:12.5px;">{{ form.approver_confirmed.errors }}</div>{% endif %}
+          <div class="field">
+            <label>Digital signature</label>
+            {{ form.approver_signature }}
+            {% if form.approver_signature.errors %}<div style="color:#c9453d; font-size:12.5px; margin-top:4px;">{{ form.approver_signature.errors }}</div>{% endif %}
+          </div>
+        </div>
+
+        <button type="submit" form="request-form" class="btn btn-primary" style="width:100%; justify-content:center; margin-top:18px;">Submit request</button>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<template id="empty-form-template">
+  {% include "requests/_user_formset_row.html" with uform=formset.empty_form %}
+</template>
+
+<style>
+  .request-grid { display:grid; grid-template-columns:minmax(0, 1.4fr) minmax(300px, 0.85fr); gap:20px; align-items:start; }
+  .section-title { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .section-title span { width:26px; height:26px; border-radius:9px; background:var(--accent-bg); color:var(--accent-text); display:grid; place-items:center; font-weight:700; font-size:12.5px; flex-shrink:0; }
+  .hint { margin:4px 0 0; color:var(--text2); font-size:13px; }
+  .grid-2 { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px; }
+  .grid-3 { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:14px; }
+  .summary-label { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--text2); margin-bottom:5px; }
+  .summary-value { font-weight:600; padding:10px 12px; background:var(--surface2); border-radius:10px; font-size:13.5px; }
+  .user-row { border:1px solid var(--border); border-radius:12px; padding:14px; background:var(--surface2); display:grid; gap:10px; }
+  .user-row-head { display:flex; justify-content:space-between; align-items:center; }
+  .user-row-head .row-title { font-weight:600; font-size:13px; }
+  .user-row-head .remove-row { background:none; border:none; color:var(--text2); cursor:pointer; font-size:16px; }
+  @media (max-width: 900px) { .request-grid { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+  const PRICES = {
+    "Claude Pro": 20, "Claude Team": 30, "Claude Max plan - 5x": 100,
+    "ChatGPT Business": 20, "ChatGPT Plus": 20,
+    "GitHub Copilot Pro": 10, "GitHub Copilot Business": 19,
+    "Microsoft Copilot": 30,
+    "Perplexity Pro": 20, "Perplexity Enterprise Pro": 40,
+  };
+  const maxUsers = 15;
+  const prefix = "users";
+
+  const rowsContainer = document.getElementById('user-formset-rows');
+  const addUserBtn = document.getElementById('add-user');
+  const userCountEl = document.getElementById('user-count');
+  const totalFormsInput = document.getElementById('id_' + prefix + '-TOTAL_FORMS');
+  const platformEl = document.getElementById('id_tool_platform');
+  const planEl = document.getElementById('id_plan');
+  const billingEl = document.getElementById('id_billing_cycle');
+  const subscriptionEl = document.getElementById('id_subscription_name');
+  const emptyTemplate = document.getElementById('empty-form-template');
+
+  function renumberRows() {
+    const rows = Array.from(rowsContainer.querySelectorAll('.user-row'));
+    rows.forEach((row, idx) => {
+      row.querySelectorAll('[name]').forEach((el) => {
+        el.name = el.name.replace(new RegExp(prefix + '-(\\d+|__prefix__)-'), prefix + '-' + idx + '-');
+      });
+      row.querySelectorAll('[id]').forEach((el) => {
+        el.id = el.id.replace(new RegExp('id_' + prefix + '-(\\d+|__prefix__)-'), 'id_' + prefix + '-' + idx + '-');
+      });
+      const title = row.querySelector('.row-title');
+      if (title) title.textContent = 'User ' + (idx + 1);
+    });
+    if (totalFormsInput) totalFormsInput.value = rows.length;
+    if (userCountEl) userCountEl.textContent = rows.length + ' of ' + maxUsers + ' users added';
+    if (addUserBtn) addUserBtn.disabled = rows.length >= maxUsers;
+    updateSummary();
+  }
+
+  function addUserRow() {
+    const rows = rowsContainer.querySelectorAll('.user-row');
+    if (rows.length >= maxUsers) return;
+    const fragment = emptyTemplate.content.cloneNode(true);
+    rowsContainer.appendChild(fragment);
+    wireRow(rowsContainer.lastElementChild);
+    renumberRows();
+  }
+
+  function wireRow(row) {
+    const removeBtn = row.querySelector('.remove-row');
+    if (removeBtn) {
+      removeBtn.addEventListener('click', function () {
+        if (rowsContainer.querySelectorAll('.user-row').length <= 1) return;
+        row.remove();
+        renumberRows();
+      });
+    }
+    row.querySelectorAll('input, select').forEach((el) => {
+      el.addEventListener('input', updateSummary);
+      el.addEventListener('change', updateSummary);
+    });
+  }
+
+  function updateSummary() {
+    const rows = Array.from(rowsContainer.querySelectorAll('.user-row'));
+    const emailCount = rows.filter((row) => {
+      const emailInput = row.querySelector('input[name$="-email"]');
+      return emailInput && emailInput.value.trim();
+    }).length;
+
+    const platform = platformEl ? platformEl.value : '';
+    const plan = planEl ? planEl.value : '';
+    const subscriptionName = subscriptionEl ? subscriptionEl.value.trim() : '';
+    const price = PRICES[plan] || 0;
+    const billing = billingEl ? billingEl.options[billingEl.selectedIndex]?.text : 'Monthly';
+
+    document.getElementById('summary-subscription').textContent = subscriptionName || (platform && plan ? platform + ' — ' + plan : '—');
+    document.getElementById('summary-licenses').textContent = emailCount;
+    document.getElementById('summary-cost').textContent = price ? '$' + price.toFixed(2) + ' / user' : '—';
+    document.getElementById('summary-billing').textContent = billing || 'Monthly';
+    document.getElementById('summary-total').textContent = price && emailCount ? '$' + (price * emailCount).toFixed(2) : '—';
+  }
+
+  rowsContainer.querySelectorAll('.user-row').forEach(wireRow);
+  if (addUserBtn) addUserBtn.addEventListener('click', addUserRow);
+  [platformEl, planEl, billingEl, subscriptionEl].forEach((el) => {
+    if (el) { el.addEventListener('change', updateSummary); el.addEventListener('input', updateSummary); }
+  });
+  renumberRows();
+</script>
+{% endblock %}

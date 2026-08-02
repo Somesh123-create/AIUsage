@@ -1,0 +1,363 @@
+{% extends "base.html" %}
+
+{% block title %}Users{% endblock %}
+
+{% block extra_head %}
+<style>
+  .users-toolbar { display:flex; gap:9px; flex-wrap:wrap; }
+  .users-action { height:40px; padding:0 15px; border-radius:10px; border:1px solid var(--border-strong); background:var(--surface); color:var(--text); font-size:13.5px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:8px; }
+  .users-action:hover { background:var(--surface2); }
+  .users-action.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+
+  .users-select-bar {
+    display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;
+    border:1px solid var(--accent); background:var(--accent-bg); border-radius:12px; padding:10px 12px; margin-bottom:14px;
+  }
+  .users-select-count { color:var(--accent-text); font-size:13px; font-weight:600; }
+  .users-select-controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .users-mini-select {
+    height:32px; border-radius:9px; border:1px solid var(--border-strong); background:var(--surface); color:var(--text);
+    padding:0 10px; font-size:12.5px;
+  }
+  .users-assign-btn { height:32px; border:none; border-radius:9px; background:var(--accent); color:#fff; padding:0 12px; font-weight:600; font-size:12.5px; cursor:pointer; }
+  .users-clear-btn { height:32px; border:1px solid var(--border-strong); border-radius:9px; background:var(--surface); color:var(--text2); padding:0 12px; font-size:12.5px; cursor:pointer; }
+  .users-assign-btn:disabled,
+  .users-mini-select:disabled,
+  .users-clear-btn:disabled {
+    opacity:.5;
+    cursor:not-allowed;
+  }
+
+  .users-grid-header,
+  .users-grid-row {
+    display:grid;
+    grid-template-columns: 34px 2.4fr 96px 1.1fr 88px 104px 38px;
+    gap:12px;
+    align-items:center;
+  }
+  .users-grid-header {
+    padding:11px 17px;
+    background:var(--surface2);
+    border-bottom:1px solid var(--border);
+    color:var(--text2);
+    font-size:11.5px;
+    font-weight:600;
+    letter-spacing:.5px;
+    text-transform:uppercase;
+  }
+  .users-grid-row {
+    padding:12px 17px;
+    border-bottom:1px solid var(--border);
+  }
+  .users-grid-row:hover { background:var(--surface2); }
+
+  .users-avatar {
+    width:34px; height:34px; border-radius:999px; background:var(--accent-bg); color:var(--accent-text);
+    display:grid; place-items:center; font-size:12.5px; font-weight:600; flex-shrink:0;
+  }
+  .users-person { display:flex; align-items:center; gap:10px; min-width:0; }
+  .users-name { font-size:13.5px; font-weight:600; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .users-email { font-size:12px; color:var(--text2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  .users-role {
+    width:100%; height:31px; border-radius:8px; border:1px solid var(--border);
+    background:var(--surface2); color:var(--text); font-size:12.5px; padding:0 8px;
+  }
+  .users-status {
+    display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:600;
+  }
+  .users-status .dot { width:6px; height:6px; border-radius:50%; }
+  .users-status.active { background:#e4f5ea; color:#1f7a44; }
+  .users-status.active .dot { background:#2a9d5b; }
+  .users-status.suspended { background:#ecedf0; color:#5a6472; }
+  .users-status.suspended .dot { background:#949cab; }
+
+  .users-save {
+    width:30px; height:30px; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface);
+    color:var(--text2); cursor:pointer; font-size:13px;
+  }
+  .users-save:hover { background:var(--surface2); color:var(--accent-text); }
+
+  .users-toolbar-input {
+    height:40px;
+    border-radius:10px;
+    border:1px solid var(--border-strong);
+    background:var(--surface);
+    color:var(--text);
+    padding:0 12px;
+    font-size:13.5px;
+    width:220px;
+  }
+
+  .users-modal-x {
+    width:32px;
+    height:32px;
+    border-radius:8px;
+    border:1px solid var(--border);
+    background:var(--surface2);
+    color:var(--text2);
+    cursor:pointer;
+    font-size:15px;
+  }
+
+  @media (max-width: 1180px) {
+    .users-grid-header,
+    .users-grid-row {
+      grid-template-columns: 34px 2fr 96px 1fr 88px 104px 38px;
+    }
+  }
+  @media (max-width: 980px) {
+    .users-grid-header,
+    .users-grid-row {
+      grid-template-columns: 34px 2fr 96px 1fr 88px;
+    }
+    .users-col-optional { display:none; }
+    .users-toolbar { width:100%; }
+    .users-action { flex:1 1 auto; justify-content:center; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 1160px; margin: 0 auto;">
+  <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:22px;">
+    <div>
+      <h1 style="margin:0; font-size:24px; font-weight:600; letter-spacing:-.4px;">Users</h1>
+      <p style="margin:5px 0 0; color:var(--text2); font-size:14px;">Manage people, roles, and group assignments.</p>
+    </div>
+    <div class="users-toolbar">
+      <button type="button" class="users-action">⭱ Import from Excel</button>
+      <button type="button" class="users-action">⭳ Export Excel</button>
+      <button type="button" class="users-action" id="open-group-modal">⊞ New group / team</button>
+      <button type="button" class="users-action primary" id="open-user-modal">+ New user</button>
+    </div>
+  </div>
+
+  <div class="metric-grid" style="margin-bottom:22px;">
+    <div class="metric-card">
+      <div class="metric-label">Total users</div>
+      <div class="metric-value">{{ counts.total }}</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label" style="color:var(--accent-text);">Admins</div>
+      <div class="metric-value" style="color:var(--accent);">{{ counts.admins }}</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label" style="color:#1f7a44;">Active</div>
+      <div class="metric-value" style="color:#2a9d5b;">{{ counts.active }}</div>
+    </div>
+  </div>
+
+  <form method="post" class="users-select-bar" id="bulk-assign-form">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="bulk_assign_group">
+    <div class="users-select-count"><span id="selected-count">0 selected</span></div>
+    <div class="users-select-controls">
+      <span style="font-size:13px; color:var(--text2);">Assign to group</span>
+      <select name="group_id" class="users-mini-select" id="assign-group-select" disabled>
+        {% for group in all_groups %}
+          <option value="{{ group.id }}">{{ group.name }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="users-assign-btn" id="assign-group-btn" disabled>Assign group</button>
+      <button type="button" class="users-clear-btn" id="clear-selection" disabled>Clear</button>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    <div class="users-grid-header">
+      <div><input type="checkbox" id="select-all"></div>
+      <div>User</div>
+      <div>Employee ID</div>
+      <div>Group / Team</div>
+      <div>Role</div>
+      <div class="users-col-optional">Status</div>
+      <div class="users-col-optional"></div>
+    </div>
+
+    {% for user in users %}
+    <div class="users-grid-row">
+      <div>
+        <input type="checkbox" class="user-select" form="bulk-assign-form" name="selected_users" value="{{ user.id }}">
+      </div>
+      <div class="users-person">
+        <div class="users-avatar">
+          {{ user.get_full_name|default:user.username|slice:":1"|upper }}
+        </div>
+        <div style="min-width:0;">
+          <div class="users-name">{{ user.get_full_name|default:user.username }}</div>
+          <div class="users-email">{{ user.email }}</div>
+        </div>
+      </div>
+      <div class="mono" style="font-size:13px; color:var(--text2);">{{ user.profile.employee_id|default:"—" }}</div>
+      <div style="font-size:13px; color:var(--text2);">{{ user.profile.group_team|default:"—" }}</div>
+
+      <form method="post" class="users-role-form" style="display:contents;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update_user">
+        <input type="hidden" name="user_id" value="{{ user.id }}">
+        {% for group in user.groups.all %}
+          <input type="hidden" name="groups" value="{{ group.id }}">
+        {% endfor %}
+        <div>
+          <select name="role" class="users-role">
+            <option value="employee" {% if not user.is_staff %}selected{% endif %}>User</option>
+            <option value="admin" {% if user.is_staff %}selected{% endif %}>Admin</option>
+          </select>
+        </div>
+        <div class="users-col-optional">
+          {% if user.is_active %}
+            <span class="users-status active"><span class="dot"></span>Active</span>
+          {% else %}
+            <span class="users-status suspended"><span class="dot"></span>Suspended</span>
+          {% endif %}
+        </div>
+        <div class="users-col-optional" style="display:flex; justify-content:flex-end;">
+          <button class="users-save" type="submit" title="Edit / save">✎</button>
+        </div>
+      </form>
+    </div>
+    {% empty %}
+    <div style="padding:2rem; text-align:center; color:var(--text2);">No users found.</div>
+    {% endfor %}
+  </div>
+</div>
+
+<div id="create-group-modal" class="modal-backdrop" style="display:none;" onclick="if(event.target.id==='create-group-modal'){this.style.display='none';}">
+  <div class="modal-panel-center" style="width:460px; padding:0;" onclick="event.stopPropagation()">
+    <div style="padding:18px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between;">
+      <div style="font-weight:600; font-size:15.5px;">New group / team</div>
+      <button type="button" class="users-modal-x" id="close-group-modal">✕</button>
+    </div>
+    <form method="post" style="padding:20px; display:grid; gap:14px;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create_group">
+      <div class="field">
+        <label>Group name</label>
+        <input type="text" name="name" class="users-toolbar-input" style="width:100%;" placeholder="Example: Data Science" required>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; border-top:1px solid var(--border); padding-top:16px; margin-top:4px;">
+        <button type="button" class="btn" id="cancel-group-modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create group</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="create-user-modal" class="modal-backdrop" style="display:none;" onclick="if(event.target.id==='create-user-modal'){this.style.display='none';}">
+  <div class="modal-panel-center" style="width:500px; padding:0;" onclick="event.stopPropagation()">
+    <div style="padding:18px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between;">
+      <div style="font-weight:600; font-size:15.5px;">New user</div>
+      <button type="button" class="users-modal-x" id="close-user-modal">✕</button>
+    </div>
+    <form method="post" style="padding:20px; display:grid; gap:15px;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create_user">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div class="field"><label>First name</label>{{ user_create_form.first_name }}</div>
+        <div class="field"><label>Last name</label>{{ user_create_form.last_name }}</div>
+      </div>
+      <div class="field"><label>Email</label>{{ user_create_form.email }}</div>
+      <div class="field"><label>Password</label>{{ user_create_form.password }}</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div class="field"><label>Role</label>{{ user_create_form.role }}</div>
+        <div class="field"><label>Group</label>{{ user_create_form.group }}</div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; border-top:1px solid var(--border); padding-top:16px; margin-top:2px;">
+        <button type="button" class="btn" id="cancel-user-modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create user</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  const selectAll = document.getElementById('select-all');
+  const checkboxes = Array.from(document.querySelectorAll('.user-select'));
+  const selectedCount = document.getElementById('selected-count');
+  const clearBtn = document.getElementById('clear-selection');
+  const assignGroupSelect = document.getElementById('assign-group-select');
+  const assignGroupBtn = document.getElementById('assign-group-btn');
+  const openGroupModal = document.getElementById('open-group-modal');
+  const createGroupModal = document.getElementById('create-group-modal');
+  const closeGroupModal = document.getElementById('close-group-modal');
+  const cancelGroupModal = document.getElementById('cancel-group-modal');
+  const openUserModal = document.getElementById('open-user-modal');
+  const createUserModal = document.getElementById('create-user-modal');
+  const closeUserModal = document.getElementById('close-user-modal');
+  const cancelUserModal = document.getElementById('cancel-user-modal');
+
+  function refreshSelection() {
+    const selected = checkboxes.filter((cb) => cb.checked).length;
+    selectedCount.textContent = selected + ' selected';
+    selectAll.checked = selected > 0 && selected === checkboxes.length;
+    selectAll.indeterminate = selected > 0 && selected < checkboxes.length;
+    const enabled = selected > 0;
+    assignGroupSelect.disabled = !enabled;
+    assignGroupBtn.disabled = !enabled;
+    clearBtn.disabled = !enabled;
+  }
+
+  checkboxes.forEach((cb) => cb.addEventListener('change', refreshSelection));
+
+  if (selectAll) {
+    selectAll.addEventListener('change', function () {
+      checkboxes.forEach((cb) => {
+        cb.checked = selectAll.checked;
+      });
+      refreshSelection();
+    });
+  }
+
+  if (clearBtn) {
+    clearBtn.addEventListener('click', function () {
+      checkboxes.forEach((cb) => {
+        cb.checked = false;
+      });
+      refreshSelection();
+    });
+  }
+
+  if (openUserModal && createUserModal) {
+    openUserModal.addEventListener('click', function () {
+      createUserModal.style.display = 'grid';
+    });
+  }
+
+  if (openGroupModal && createGroupModal) {
+    openGroupModal.addEventListener('click', function () {
+      createGroupModal.style.display = 'grid';
+    });
+  }
+
+  if (closeGroupModal && createGroupModal) {
+    closeGroupModal.addEventListener('click', function () {
+      createGroupModal.style.display = 'none';
+    });
+  }
+
+  if (cancelGroupModal && createGroupModal) {
+    cancelGroupModal.addEventListener('click', function () {
+      createGroupModal.style.display = 'none';
+    });
+  }
+
+  if (closeUserModal && createUserModal) {
+    closeUserModal.addEventListener('click', function () {
+      createUserModal.style.display = 'none';
+    });
+  }
+
+  if (cancelUserModal && createUserModal) {
+    cancelUserModal.addEventListener('click', function () {
+      createUserModal.style.display = 'none';
+    });
+  }
+
+  refreshSelection();
+})();
+</script>
+{% endblock %}

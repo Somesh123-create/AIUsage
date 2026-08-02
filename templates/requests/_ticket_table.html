@@ -1,0 +1,26 @@
+{% load static %}
+<div class="table-wrap" id="ticket-table">
+  <div class="table-header" style="grid-template-columns:90px 1.4fr 1.4fr 70px 100px 120px 150px 24px;">
+    <div>Ticket</div><div>Requestor</div><div>Tool &amp; plan</div><div style="text-align:right;">Users</div><div style="text-align:right;">$/mo</div><div>Submitted</div><div>Status</div><div></div>
+  </div>
+  {% for ticket in requests %}
+  <a href="{% url 'requests:detail' ticket.pk %}" class="table-row" style="grid-template-columns:90px 1.4fr 1.4fr 70px 100px 120px 150px 24px;">
+    <div style="font-family:'IBM Plex Mono', monospace; color:var(--accent-text);">#{{ ticket.pk }}</div>
+    <div>
+      <div style="font-weight:600;">{{ ticket.requester.get_full_name|default:ticket.requester.username }}</div>
+      <div style="color:var(--text2); font-size:12.5px;">{{ ticket.business_group }}</div>
+    </div>
+    <div>
+      <div>{{ ticket.tool_platform }}</div>
+      <div style="color:var(--text2); font-size:12.5px;">{{ ticket.plan }}</div>
+    </div>
+    <div style="text-align:right;">{{ ticket.license_count }}</div>
+    <div style="text-align:right;">${{ ticket.estimated_monthly_cost }}</div>
+    <div style="color:var(--text2); font-size:12.5px;">{{ ticket.created_at|date:'M j, Y' }}</div>
+    <div>{% include "requests/_status_pill.html" with status=ticket.status status_display=ticket.get_status_display %}</div>
+    <div style="text-align:right; color:var(--text3);">&rsaquo;</div>
+  </a>
+  {% empty %}
+  <div style="padding:2rem; text-align:center; color:var(--text2);">No requests match your filters.</div>
+  {% endfor %}
+</div>

@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+
+{% block title %}Request #{{ object.pk }}{% endblock %}
+
+{% block content %}
+<div style="max-width: 1180px; margin: 0 auto;">
+  <a href="{% if request.user.is_staff %}{% url 'requests:dashboard' %}{% else %}{% url 'requests:employee_dashboard' %}{% endif %}" style="display:inline-flex; align-items:center; gap:6px; color:var(--accent-text); font-weight:600; font-size:13px; text-decoration:none; margin-bottom:12px;">&larr; Back</a>
+
+  <div class="card" style="padding:14px 16px; margin-bottom:14px; border-radius:12px;">
+    <div style="display:flex; justify-content:space-between; gap:12px; align-items:flex-start; flex-wrap:wrap;">
+      <div>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div class="mono" style="font-size:15px; font-weight:600;">AIR-{{ object.pk }}</div>
+          {% include "requests/_status_pill.html" with status=object.status status_display=object.get_status_display %}
+        </div>
+        <div style="margin-top:4px; color:var(--text2); font-size:12px;">
+          {{ object.requester.get_full_name|default:object.requester.username }} · {{ object.tool_platform }} · {{ object.display_subscription }} · submitted {{ object.created_at|date:'M j, Y' }}
+        </div>
+      </div>
+      {% if request.user.is_staff %}
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="{% url 'requests:edit' object.pk %}" class="btn">Edit request</a>
+        <button type="button" class="btn" onclick="document.getElementById('modal-clarify').style.display='block'">Request clarification</button>
+        <button type="button" class="btn" hx-get="{% url 'teams:schedule' object.pk %}" hx-target="#teams-panel-root" hx-swap="innerHTML">Schedule Teams meeting</button>
+        <button type="button" class="btn btn-danger" onclick="document.getElementById('modal-deny').style.display='grid'">Deny</button>
+        <button type="button" class="btn btn-primary" onclick="document.getElementById('modal-approve').style.display='grid'">Approve</button>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card" style="padding:0; overflow:hidden; border-radius:12px;">
+    <div style="display:flex; gap:6px; border-bottom:1px solid var(--border); padding:0 14px; overflow:auto; background:var(--surface);">
+      <button type="button" class="rq-tab-btn" data-tab="details" style="font-size:13.5px; font-weight:600; padding:13px 14px; background:none; border:none; border-bottom:2px solid var(--accent); color:var(--accent-text); cursor:pointer; white-space:nowrap;">Details</button>
+      <button type="button" class="rq-tab-btn" data-tab="timeline" style="font-size:13.5px; font-weight:600; padding:13px 14px; background:none; border:none; border-bottom:2px solid transparent; color:var(--text2); cursor:pointer; white-space:nowrap;">Status timeline</button>
+      <button type="button" class="rq-tab-btn" data-tab="messages" style="font-size:13.5px; font-weight:600; padding:13px 14px; background:none; border:none; border-bottom:2px solid transparent; color:var(--text2); cursor:pointer; white-space:nowrap;">Messages</button>
+    </div>
+
+    <div data-tab-panel="details" style="display:block; padding:14px; background:var(--bg);">
+      <div style="display:grid; gap:12px;">
+
+        <section class="card" style="padding:0; border-radius:10px; overflow:hidden;">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-bottom:1px solid var(--border);">
+            <div style="display:flex; align-items:center; gap:8px;"><span style="width:18px;height:18px;border-radius:6px;background:var(--surface2);display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--text2);">1</span><h2 style="margin:0;font-size:13.5px;">Requestor information</h2></div>
+            <span style="font-size:11px; color:var(--text3);">Auto-filled · read only</span>
+          </div>
+          <div style="padding:12px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px;">
+            <div><label style="display:block; font-size:11px; color:var(--text3); margin-bottom:4px;">Employee ID</label><div class="mono" style="font-size:13px;">{{ object.employee_id|default:"—" }}</div></div>
+            <div><label style="display:block; font-size:11px; color:var(--text3); margin-bottom:4px;">Full name</label><div style="font-size:13px;">{{ object.requester.get_full_name|default:object.requester.username }}</div></div>
+            <div><label style="display:block; font-size:11px; color:var(--text3); margin-bottom:4px;">Email</label><div style="font-size:13px;">{{ object.requester.email|default:"—" }}</div></div>
+            <div><label style="display:block; font-size:11px; color:var(--text3); margin-bottom:4px;">Business group</label><div style="font-size:13px;">{{ object.business_group|default:"—" }}</div></div>
+            <div><label style="display:block; font-size:11px; color:var(--text3); margin-bottom:4px;">Business unit</label><div style="font-size:13px;">{{ object.business_unit|default:"—" }}</div></div>
+            <div><label style="display:block; font-size:11px; color:var(--text3); margin-bottom:4px;">Group / Team</label><div style="font-size:13px;">{{ object.group_team|default:"—" }}</div></div>
+          </div>
+        </section>
+
+        <section class="card" style="padding:0; border-radius:10px; overflow:hidden;">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-bottom:1px solid var(--border);">
+            <div style="display:flex; align-items:center; gap:8px;"><span style="width:18px;height:18px;border-radius:6px;background:var(--surface2);display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--text2);">2</span><h2 style="margin:0;font-size:13.5px;">Proposed users</h2></div>
+            <span style="font-size:11px; color:var(--text3);">{{ object.license_count }} of 15 users added</span>
+          </div>
+          <div class="table-wrap" style="border:none; border-radius:0;">
+            <div class="table-header" style="grid-template-columns:1.2fr 0.7fr 0.8fr 0.9fr 0.8fr 0.8fr;">
+              <div>User email</div><div>Emp. ID</div><div>Business group</div><div>Business unit</div><div>Group</div><div>Team</div>
+            </div>
+            {% for u in object.proposed_users.all %}
+            <div class="table-row" style="grid-template-columns:1.2fr 0.7fr 0.8fr 0.9fr 0.8fr 0.8fr;">
+              <div>{{ u.email }}</div>
+              <div class="mono">—</div>
+              <div>{{ u.business_group|default:"—" }}</div>
+              <div>{{ u.business_unit|default:"—" }}</div>
+              <div>{{ object.group_team|default:"—" }}</div>
+              <div>{{ u.team|default:"—" }}</div>
+            </div>
+            {% empty %}
+            <div style="padding:14px; color:var(--text2); font-size:13px;">No proposed users on this request.</div>
+            {% endfor %}
+          </div>
+        </section>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <section class="card" style="padding:0; border-radius:10px; overflow:hidden;">
+            <div style="display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--border);"><span style="width:18px;height:18px;border-radius:6px;background:var(--surface2);display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--text2);">3</span><h2 style="margin:0;font-size:13.5px;">AI tool details</h2></div>
+            <div style="padding:12px; display:grid; gap:10px;">
+              <div><label style="display:block;font-size:11px;color:var(--text3);margin-bottom:4px;">Platform</label><div style="font-size:13px;">{{ object.tool_platform }}</div></div>
+              <div><label style="display:block;font-size:11px;color:var(--text3);margin-bottom:4px;">Plan</label><div style="font-size:13px;">{{ object.plan }}</div></div>
+              <div><label style="display:block;font-size:11px;color:var(--text3);margin-bottom:4px;">Subscription + auto</label><div style="font-size:13px;">{{ object.display_subscription }}</div></div>
+            </div>
+          </section>
+
+          <section class="card" style="padding:0; border-radius:10px; overflow:hidden;">
+            <div style="display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--border);"><span style="width:18px;height:18px;border-radius:6px;background:var(--surface2);display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--text2);">4</span><h2 style="margin:0;font-size:13.5px;">Business justification</h2></div>
+            <div style="padding:12px; display:grid; gap:10px;">
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div><label style="display:block;font-size:11px;color:var(--text3);margin-bottom:4px;">Primary purpose</label><div style="font-size:13px;">{{ object.get_primary_purpose_display|default:"—" }}</div></div>
+                <div><label style="display:block;font-size:11px;color:var(--text3);margin-bottom:4px;">Secondary purpose</label><div style="font-size:13px;">{{ object.get_secondary_purpose_display|default:"—" }}</div></div>
+                <div><label style="display:block;font-size:11px;color:var(--text3);margin-bottom:4px;">Target audience</label><div style="font-size:13px;">{{ object.get_audience_display|default:"—" }}</div></div>
+                <div><label style="display:block;font-size:11px;color:var(--text3);margin-bottom:4px;">Duration requested</label><div style="font-size:13px;">{{ object.get_duration_display|default:"—" }}</div></div>
+              </div>
+              <div><label style="display:block;font-size:11px;color:var(--text3);margin-bottom:4px;">Expected business value / ROI</label><div style="font-size:13px; white-space:pre-wrap; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:8px 10px;">{{ object.business_value|default:"—" }}</div></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="card" style="padding:0; border-radius:10px; overflow:hidden;">
+          <div style="display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--border);"><span style="width:18px;height:18px;border-radius:6px;background:var(--surface2);display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--text2);">5</span><h2 style="margin:0;font-size:13.5px;">Security &amp; data</h2></div>
+          <div style="padding:12px; display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div><label style="display:block;font-size:11px;color:var(--text3);margin-bottom:4px;">Data being shared with the tool</label><div style="font-size:13px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:8px 10px;">{{ object.get_data_sensitivity_display|default:"—" }}</div></div>
+            <div><label style="display:block;font-size:11px;color:var(--text3);margin-bottom:4px;">Additional security notes</label><div style="font-size:13px; white-space:pre-wrap; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:8px 10px;">{{ object.additional_security_notes|default:"—" }}</div></div>
+          </div>
+        </section>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <section class="card" style="padding:0; border-radius:10px; overflow:hidden;">
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-bottom:1px solid var(--border);">
+              <div style="display:flex; align-items:center; gap:8px;"><span style="width:18px;height:18px;border-radius:6px;background:var(--surface2);display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--text2);">6</span><h2 style="margin:0;font-size:13.5px;">Financials &amp; scope</h2></div>
+              <span style="font-size:11px; color:var(--text3);">Auto-calculated</span>
+            </div>
+            <div style="padding:12px; display:grid; gap:10px;">
+              <div style="display:flex; justify-content:space-between; gap:8px;"><span style="font-size:12px;color:var(--text2);">Cost per license / month</span><span class="mono" style="font-size:13px;">${{ object.cost_per_license }}</span></div>
+              <div style="display:flex; justify-content:space-between; gap:8px;"><span style="font-size:12px;color:var(--text2);">Number of licenses</span><span class="mono" style="font-size:13px;">{{ object.license_count }}</span></div>
+              <div style="display:flex; justify-content:space-between; gap:8px; border-top:1px solid var(--border); padding-top:8px;"><strong style="font-size:13px;">Total cost / month</strong><strong style="font-size:16px; color:var(--accent);">${{ object.estimated_monthly_cost }}</strong></div>
+            </div>
+          </section>
+
+          <section class="card" style="padding:0; border-radius:10px; overflow:hidden;">
+            <div style="display:flex; align-items:center; gap:8px; padding:10px 12px; border-bottom:1px solid var(--border);"><span style="width:18px;height:18px;border-radius:6px;background:var(--surface2);display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--text2);">7</span><h2 style="margin:0;font-size:13.5px;">Approvals</h2></div>
+            <div style="padding:12px; display:grid; gap:10px;">
+              <label style="display:flex; gap:8px; align-items:flex-start; font-size:13px;"><input type="checkbox" {% if object.approver_confirmed %}checked{% endif %} disabled style="margin-top:2px;">I am the BU head (or above) and I approve this request, its budget, and its risk.</label>
+              <div>
+                <label style="display:block;font-size:11px;color:var(--text3);margin-bottom:4px;">Digital signature</label>
+                <div style="font-size:13px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:8px 10px;">{{ object.approver_signature|default:"—" }}</div>
+              </div>
+              {% if object.decision_comment %}
+              <div style="border-top:1px solid var(--border); padding-top:8px;">
+                <label style="display:block;font-size:11px;color:var(--text3);margin-bottom:4px;">Reviewer decision</label>
+                <div style="white-space:pre-wrap; font-size:13px;">{{ object.decision_comment }}</div>
+                <div style="color:var(--text2); font-size:12px; margin-top:4px;">{{ object.reviewer.get_full_name|default:object.reviewer.username }} · {{ object.decision_at|date:'M j, Y H:i' }}</div>
+              </div>
+              {% endif %}
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div data-tab-panel="timeline" style="padding:18px; display:none; background:var(--surface);">
+      <div style="max-width: 780px; margin: 0 auto;">
+        {% for step in timeline_steps %}
+        <div style="display:grid; grid-template-columns:26px 1fr; gap:12px;">
+          <div style="display:flex; flex-direction:column; align-items:center;">
+            <div style="width:26px; height:26px; border-radius:50%; border:2px solid {% if step.state == 'done' or step.state == 'current' %}var(--accent){% elif step.state == 'denied' %}#d24a43{% else %}var(--border-strong){% endif %}; background:{% if step.state == 'done' %}var(--accent){% elif step.state == 'denied' %}#d24a43{% else %}var(--surface){% endif %}; color:{% if step.state == 'done' or step.state == 'denied' %}#fff{% else %}var(--accent){% endif %}; display:grid; place-items:center; font-size:12px; font-weight:700;">{% if step.state == 'done' %}✓{% elif step.state == 'denied' %}✕{% elif step.state == 'current' %}●{% endif %}</div>
+            {% if not forloop.last %}<div style="flex:1; width:2px; min-height:22px; background:{% if step.state == 'done' %}var(--accent){% else %}var(--border){% endif %};"></div>{% endif %}
+          </div>
+          <div style="padding-bottom:22px;">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <span style="font-size:14.5px; font-weight:600; color:{% if step.state == 'upcoming' %}var(--text3){% else %}var(--text){% endif %};">{{ step.label }}</span>
+              {% if step.has_date %}<span style="font-size:12px; color:var(--text3);">{{ step.date }}</span>{% endif %}
+            </div>
+            <div style="font-size:13px; color:var(--text2); margin-top:3px;">{{ step.desc }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div data-tab-panel="messages" style="padding:18px; display:none; background:var(--surface);">
+      <div style="display:flex; flex-direction:column; gap:14px; margin-bottom:18px;">
+        {% for message in thread %}
+        <div style="align-self:{% if message.sender_id == request.user.id %}flex-end{% else %}flex-start{% endif %}; max-width:76%;">
+          <div style="font-size:11px; color:var(--text3); margin-bottom:4px;">{{ message.sender.get_full_name|default:message.sender.username }} · {{ message.created_at|date:'M j, Y H:i' }}</div>
+          <div style="font-size:13.5px; line-height:1.5; padding:11px 14px; border-radius:12px; background:{% if message.sender_id == request.user.id %}var(--accent){% else %}var(--surface2){% endif %}; color:{% if message.sender_id == request.user.id %}#fff{% else %}var(--text){% endif %}; white-space:pre-wrap;">{{ message.body }}</div>
+        </div>
+        {% empty %}
+        <div style="text-align:center; color:var(--text3); font-size:13px; padding:24px 0;">No messages yet.</div>
+        {% endfor %}
+      </div>
+      {% if request.user.is_staff or request.user.id == object.requester_id %}
+      <form method="post" action="{% url 'requests:reply' object.pk %}" style="border-top:1px solid var(--border); padding-top:16px; display:flex; gap:10px; align-items:flex-end;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="reply">
+        <textarea name="body" rows="2" placeholder="Reply…" required style="flex:1; font-size:13.5px; color:var(--text); background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:10px 12px; resize:none;"></textarea>
+        <button type="submit" class="btn btn-primary" style="height:42px;">Send</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div id="teams-panel-root"></div>
+
+{% if request.user.is_staff %}
+<div id="modal-approve" class="modal-backdrop" style="display:none;">
+  <div class="modal-panel-center">
+    <h2 style="margin:0 0 6px; font-size:18px;">Approve request</h2>
+    <p style="color:var(--text2); font-size:13.5px; margin-bottom:16px;">Add an optional note for the requester.</p>
+    <form method="post" action="{% url 'requests:approve' object.pk %}">
+      {% csrf_token %}
+      <div class="field" style="margin-bottom:16px;"><textarea name="decision_comment" rows="4"></textarea></div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button type="button" class="btn" onclick="document.getElementById('modal-approve').style.display='none'">Cancel</button>
+        <button type="submit" class="btn btn-primary">Confirm approval</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div id="modal-deny" class="modal-backdrop" style="display:none;">
+  <div class="modal-panel-center">
+    <h2 style="margin:0 0 6px; font-size:18px;">Deny request</h2>
+    <p style="color:var(--text2); font-size:13.5px; margin-bottom:16px;">Add an optional note for the requester.</p>
+    <form method="post" action="{% url 'requests:deny' object.pk %}">
+      {% csrf_token %}
+      <div class="field" style="margin-bottom:16px;"><textarea name="decision_comment" rows="4"></textarea></div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button type="button" class="btn" onclick="document.getElementById('modal-deny').style.display='none'">Cancel</button>
+        <button type="submit" class="btn btn-danger">Confirm denial</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div id="modal-clarify" class="modal-backdrop side" style="display:none;" onclick="if(event.target.id==='modal-clarify'){this.style.display='none';}">
+  <div class="modal-panel-side" onclick="event.stopPropagation()" style="padding:0;">
+    <div style="padding:18px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between;">
+      <div>
+        <div style="font-weight:600; font-size:15.5px;">Request clarification</div>
+        <div style="font-size:12.5px; color:var(--text2); margin-top:3px;">Message {{ object.requester.get_full_name|default:object.requester.username }} · AIR-{{ object.pk }}</div>
+      </div>
+      <button type="button" class="btn" style="width:32px; height:32px; padding:0;" onclick="document.getElementById('modal-clarify').style.display='none'">✕</button>
+    </div>
+    <div style="flex:1; overflow-y:auto; padding:18px 20px; display:flex; flex-direction:column; gap:14px;">
+      {% for message in thread %}
+      <div style="align-self:{% if message.sender.is_staff %}flex-end{% else %}flex-start{% endif %}; max-width:82%;">
+        <div style="font-size:11px; color:var(--text3); margin-bottom:4px; text-align:{% if message.sender.is_staff %}right{% else %}left{% endif %};">{{ message.sender.get_full_name|default:message.sender.username }} · {{ message.created_at|date:'M j, Y H:i' }}</div>
+        <div style="font-size:13.5px; line-height:1.5; padding:10px 13px; border-radius:12px; background:{% if message.sender.is_staff %}var(--accent){% else %}var(--surface2){% endif %}; color:{% if message.sender.is_staff %}#fff{% else %}var(--text){% endif %}; white-space:pre-wrap;">{{ message.body }}</div>
+      </div>
+      {% empty %}
+      <div style="margin:auto; text-align:center; color:var(--text3); font-size:13px; line-height:1.6; max-width:280px;">No messages yet. Ask the requester for the details you need before deciding.</div>
+      {% endfor %}
+    </div>
+    <form method="post" action="{% url 'requests:reply' object.pk %}" style="padding:15px 18px; border-top:1px solid var(--border);">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="clarify">
+      <textarea name="body" rows="3" required placeholder="Write your question to the requester…" style="width:100%; font-size:13.5px; color:var(--text); background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:11px 12px; resize:none;"></textarea>
+      <button type="submit" class="btn btn-primary" style="margin-top:10px; width:100%;">Send &amp; set to Needs clarification</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<script>
+(function () {
+  const tabs = Array.from(document.querySelectorAll('.rq-tab-btn'));
+  const panels = Array.from(document.querySelectorAll('[data-tab-panel]'));
+  function activate(name) {
+    tabs.forEach((btn) => {
+      const on = btn.getAttribute('data-tab') === name;
+      btn.style.borderBottomColor = on ? 'var(--accent)' : 'transparent';
+      btn.style.color = on ? 'var(--accent-text)' : 'var(--text2)';
+    });
+    panels.forEach((panel) => {
+      panel.style.display = panel.getAttribute('data-tab-panel') === name ? 'block' : 'none';
+    });
+  }
+  tabs.forEach((btn) => btn.addEventListener('click', () => activate(btn.getAttribute('data-tab'))));
+  activate('details');
+})();
+</script>
+{% endblock %}
